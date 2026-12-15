@@ -6,3 +6,4 @@ test-results/
 .omc/
 .claude/
 *.md
+graphify-out/

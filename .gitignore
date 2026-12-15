@@ -32,3 +32,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.log
+
+# Graphify output (regenerate locally: graphify extract . --code-only)
+graphify-out/
