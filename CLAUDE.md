@@ -44,6 +44,7 @@ Este projeto usa **extensivamente** o [oh-my-claudecode](https://github.com/Yeac
 | Bug / teste falhando | `/oh-my-claudecode:trace`, agente `debugger` |
 | CI quebrado no PR | `/oh-my-claudecode:fix-ci` |
 | Revisar antes do PR | `/oh-my-claudecode:review`, `/oh-my-claudecode:blast-radius` |
+| Criar, revisar ou polir UI (F4, F7, F8) | `/impeccable` (`critique`, `audit`, `polish`, `adapt`) |
 | Confirmar que funciona | `/oh-my-claudecode:verify` (nunca declarar pronto sem evidência) |
 | Abrir / acompanhar PR | `/oh-my-claudecode:pr`, `/oh-my-claudecode:babysit` |
 | Registrar conhecimento do projeto | `/oh-my-claudecode:remember`, `/oh-my-claudecode:wiki` |
@@ -85,6 +86,7 @@ docs/specs/             # specs do MVP
 - CI: o check obrigatório é o job agregador **`ci`**. Deploy em `main` roda o CI inteiro, publica no Pages com `BASE_PATH=/liga-finder/` e faz smoke e2e na URL pública.
 - Contrato Scryfall (rede real): `SCRYFALL_CONTRACT=1 pnpm vitest run client.contract`.
 - **Grafo de código (Graphify):** instale uma vez com `uv tool install graphifyy`. Gere o grafo local com `GRAPHIFY_BACKEND=none graphify extract . --code-only && graphify cluster-only .` (só AST, nada sai da máquina). `graphify-out/` fica fora do git; os hooks em `.claude/settings.json` e a skill `/graphify` estão versionados. Regras de uso na seção "graphify" abaixo.
+- **Design (Impeccable):** skill `/impeccable` + agentes `impeccable-*` em `.claude/` (versionados). O detector de design roda via hooks em `.claude/settings.local.json` (pessoal, fora do git): em um clone novo rode `npx impeccable hooks on`. Diagnóstico: `npx impeccable doctor`. Use `/impeccable` para criar, criticar (`critique`), auditar (`audit`) e polir (`polish`) telas — sempre antes de dar uma UI por pronta.
 
 ## Convenções
 
