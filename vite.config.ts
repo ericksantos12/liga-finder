@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // GitHub Pages serves the app under /liga-finder/; deploy.yml sets BASE_PATH.
+  base: process.env.BASE_PATH ?? '/',
   plugins: [react()],
   test: {
     environment: 'jsdom',
