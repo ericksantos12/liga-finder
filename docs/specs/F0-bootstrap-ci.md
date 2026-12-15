@@ -46,5 +46,13 @@ fixtures/cards/   # fotos reais para golden tests (F5)
 - [ ] Branch protection em `main`: exige `ci` verde (configurado pelo usuário no GitHub).
 - [ ] CLAUDE.md atualizado com estrutura e comandos.
 
+## Notas de implementação
+
+- Lint: **oxlint** (vem no template do Vite) no lugar de ESLint; regras de foco/skip de teste cobertas por `forbidOnly` no Playwright e revisão.
+- Prettier não formata markdown (`.prettierignore`) para não reescrever as specs.
+- `.gitattributes` força LF para o `format:check` dar o mesmo resultado no Windows e no CI.
+- `ci.yml` roda em PRs; `main` é coberta pelo `deploy.yml`, que chama o CI como reusable workflow antes de publicar.
+- Pendências manuais do usuário: ativar GitHub Pages (Source: GitHub Actions) e branch protection exigindo o check `ci`.
+
 ## TDD
 Primeiro o e2e de fumaça (falha: app não existe) → scaffold → verde.

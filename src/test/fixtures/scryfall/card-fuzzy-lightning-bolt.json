@@ -1,0 +1,15 @@
+{
+  "object": "card",
+  "id": "7673784e-db4b-43a1-8d55-1bb9fc1e284f",
+  "oracle_id": "4457ed35-7c10-48c8-9776-456485fdf070",
+  "name": "Lightning Bolt",
+  "lang": "en",
+  "set": "msc",
+  "set_name": "Marvel Super Heroes Commander",
+  "collector_number": "806",
+  "released_at": "2026-06-26",
+  "image_uris": {
+    "small": "https://cards.scryfall.io/small/front/7/6/7673784e-db4b-43a1-8d55-1bb9fc1e284f.jpg?1783903008",
+    "normal": "https://cards.scryfall.io/normal/front/7/6/7673784e-db4b-43a1-8d55-1bb9fc1e284f.jpg?1783903008"
+  }
+}
