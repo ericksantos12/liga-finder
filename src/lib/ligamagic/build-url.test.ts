@@ -51,7 +51,10 @@ describe('buildLigaMagicUrl', () => {
   })
 
   it('uses the full "A // B" name for double-faced cards', () => {
-    const url = buildLigaMagicUrl({ nameEn: 'Delver of Secrets // Insectile Aberration', setCode: 'isd' })
+    const url = buildLigaMagicUrl({
+      nameEn: 'Delver of Secrets // Insectile Aberration',
+      setCode: 'isd',
+    })
     expect(url).toBe(`${BASE}&card=Delver%20of%20Secrets%20%2F%2F%20Insectile%20Aberration&ed=isd`)
     expect(new URL(url).searchParams.get('card')).toBe('Delver of Secrets // Insectile Aberration')
   })

@@ -97,7 +97,10 @@ describe('getCardBySetNumber', () => {
   it('throws a typed ScryfallError on other errors', async () => {
     server.use(
       http.get(`${BASE}/cards/mom/500`, () =>
-        HttpResponse.json({ object: 'error', code: 'bad_request', status: 400, details: 'nope' }, { status: 400 }),
+        HttpResponse.json(
+          { object: 'error', code: 'bad_request', status: 400, details: 'nope' },
+          { status: 400 },
+        ),
       ),
     )
     const err = await makeClient()
@@ -158,7 +161,9 @@ describe('rate limiting and retries', () => {
     server.use(
       http.get(`${BASE}/cards/mom/123`, () => {
         times.push(Date.now())
-        return times.length < 3 ? new HttpResponse(null, { status: 429 }) : HttpResponse.json(momCard)
+        return times.length < 3
+          ? new HttpResponse(null, { status: 429 })
+          : HttpResponse.json(momCard)
       }),
     )
     const promise = makeClient().getCardBySetNumber('mom', '123')
@@ -194,7 +199,10 @@ describe('rate limiting and retries', () => {
       }),
     )
     const client = makeClient()
-    const p = Promise.all([client.getCardBySetNumber('mom', '1'), client.getCardBySetNumber('mom', '2')])
+    const p = Promise.all([
+      client.getCardBySetNumber('mom', '1'),
+      client.getCardBySetNumber('mom', '2'),
+    ])
     await vi.runAllTimersAsync()
     await p
     expect(times).toHaveLength(2)
@@ -254,7 +262,10 @@ describe('cache', () => {
       }),
     )
     const client = makeClient()
-    await Promise.all([client.getCardBySetNumber('mom', '123'), client.getCardBySetNumber('mom', '123')])
+    await Promise.all([
+      client.getCardBySetNumber('mom', '123'),
+      client.getCardBySetNumber('mom', '123'),
+    ])
     expect(calls).toBe(1)
   })
 
@@ -337,7 +348,9 @@ describe('getCardByFuzzyName', () => {
   it('returns an English search hit as-is', async () => {
     server.use(
       http.get(`${BASE}/cards/named`, notFound),
-      http.get(`${BASE}/cards/search`, () => HttpResponse.json({ object: 'list', has_more: false, data: [fuzzyBolt] })),
+      http.get(`${BASE}/cards/search`, () =>
+        HttpResponse.json({ object: 'list', has_more: false, data: [fuzzyBolt] }),
+      ),
     )
     vi.useFakeTimers()
     const promise = makeClient().getCardByFuzzyName('Raio')
@@ -346,7 +359,10 @@ describe('getCardByFuzzyName', () => {
   })
 
   it('returns null when fuzzy and the Portuguese search both find nothing', async () => {
-    server.use(http.get(`${BASE}/cards/named`, notFound), http.get(`${BASE}/cards/search`, notFound))
+    server.use(
+      http.get(`${BASE}/cards/named`, notFound),
+      http.get(`${BASE}/cards/search`, notFound),
+    )
     vi.useFakeTimers()
     const promise = makeClient().getCardByFuzzyName('zzzz')
     await vi.runAllTimersAsync()
@@ -356,7 +372,9 @@ describe('getCardByFuzzyName', () => {
   it('returns null when the search returns an empty list', async () => {
     server.use(
       http.get(`${BASE}/cards/named`, notFound),
-      http.get(`${BASE}/cards/search`, () => HttpResponse.json({ object: 'list', has_more: false, data: [] })),
+      http.get(`${BASE}/cards/search`, () =>
+        HttpResponse.json({ object: 'list', has_more: false, data: [] }),
+      ),
     )
     vi.useFakeTimers()
     const promise = makeClient().getCardByFuzzyName('zzzz')
@@ -373,7 +391,9 @@ describe('listPrints', () => {
     server.use(
       http.get(`${BASE}/cards/search`, ({ request }) => {
         const url = new URL(request.url)
-        queries.push(`${url.searchParams.get('q')}|${url.searchParams.get('unique')}|${url.searchParams.get('order')}`)
+        queries.push(
+          `${url.searchParams.get('q')}|${url.searchParams.get('unique')}|${url.searchParams.get('order')}`,
+        )
         return url.searchParams.get('page') === '2'
           ? HttpResponse.json(printsPage2)
           : HttpResponse.json({

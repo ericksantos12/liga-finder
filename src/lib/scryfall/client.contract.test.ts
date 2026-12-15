@@ -6,7 +6,10 @@ describe.skipIf(!import.meta.env.SCRYFALL_CONTRACT)('Scryfall contract', () => {
   // Browsers send their own User-Agent; Node does not, and Scryfall rejects the default one.
   const client = createScryfallClient({
     fetch: (input, init) =>
-      fetch(input, { ...init, headers: { ...init?.headers, 'User-Agent': 'liga-finder-contract/0.1' } }),
+      fetch(input, {
+        ...init,
+        headers: { ...init?.headers, 'User-Agent': 'liga-finder-contract/0.1' },
+      }),
   })
 
   it('fuzzy name returns Lightning Bolt with the fields we map', async () => {

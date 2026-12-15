@@ -47,7 +47,11 @@ function parseSet(text: string): { set: string; lang?: string; ambiguous: boolea
   for (const candidate of candidates) {
     const lang = LANG_RE.exec(text.slice(candidate.index + candidate[0].length))?.[1]
     if (lang && LANGS.has(lang)) {
-      return { set: candidate[0].toLowerCase(), lang: lang.toLowerCase(), ambiguous: candidates.length > 1 }
+      return {
+        set: candidate[0].toLowerCase(),
+        lang: lang.toLowerCase(),
+        ambiguous: candidates.length > 1,
+      }
     }
   }
   return { set: first[0].toLowerCase(), ambiguous: candidates.length > 1 }
