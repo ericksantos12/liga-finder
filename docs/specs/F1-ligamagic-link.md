@@ -11,6 +11,18 @@ O usuário abre no navegador e confirma se a edição vem selecionada:
 - 2 outras cartas de coleções recentes e 1 antiga (ex.: `ed=5e`).
 Registrar o resultado neste arquivo. Se `ed=` não funcionar → usar `view=cards/search&card=<nome>` como destino.
 
+### Resultado (2026-12-15, validado à mão)
+| Link | Resultado |
+|---|---|
+| Lightning Bolt `ed=5e` | abriu a carta numa edição padrão, não a 5ª |
+| Lightning Bolt + `aux=Relâmpago` `ed=m11` | abriu a carta numa edição padrão, não a M11 |
+| Sheoldred, the Apocalypse `ed=dmu` | abriu em Dominaria United (pode ser só a edição padrão dela) |
+| Llanowar Elves `ed=m19` | abriu a carta numa edição padrão, não a M19 |
+| Delver of Secrets // Insectile Aberration `ed=isd` | carta não encontrada |
+
+- **Dupla-face:** o nome completo `A // B` não funciona → URLs usam só a face frontal (implementado).
+- **`ed=` com a sigla do Scryfall em minúsculas não seleciona a edição.** Em aberto: testar outro formato antes de cair no fallback de busca.
+
 ## API
 ```ts
 interface CardRef { nameEn: string; namePt?: string; setCode: string } // setCode = Scryfall

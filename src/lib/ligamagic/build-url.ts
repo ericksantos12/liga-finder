@@ -15,14 +15,15 @@ export function toLigaSetCode(scryfallSet: string): string {
   return Object.hasOwn(SET_OVERRIDES, code) ? (SET_OVERRIDES[code] as string) : code
 }
 
+// LigaMagic finds double-faced cards by the front face only, not Scryfall's "A // B" (spec F1.0).
+const frontFace = (name: string) => name.split(' // ')[0] as string
+
 export function buildLigaMagicUrl(card: CardRef): string {
-  // Double-faced cards keep the full Scryfall name "A // B".
-  // Pending validation in spec F1.0 (front face only may be required).
-  let url = `${CARD_URL}&card=${encodeURIComponent(card.nameEn)}`
-  if (card.namePt) url += `&aux=${encodeURIComponent(card.namePt)}`
+  let url = `${CARD_URL}&card=${encodeURIComponent(frontFace(card.nameEn))}`
+  if (card.namePt) url += `&aux=${encodeURIComponent(frontFace(card.namePt))}`
   return `${url}&ed=${toLigaSetCode(card.setCode)}`
 }
 
 export function buildLigaMagicSearchUrl(name: string): string {
-  return `${SEARCH_URL}&card=${encodeURIComponent(name)}`
+  return `${SEARCH_URL}&card=${encodeURIComponent(frontFace(name))}`
 }

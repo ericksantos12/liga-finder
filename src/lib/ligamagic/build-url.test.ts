@@ -50,13 +50,16 @@ describe('buildLigaMagicUrl', () => {
     expect(buildLigaMagicUrl({ nameEn: 'X', setCode: 'UST' })).toBe(`${BASE}&card=X&ed=ust`)
   })
 
-  it('uses the full "A // B" name for double-faced cards', () => {
+  // F1.0: LigaMagic finds no card for the full "A // B" name.
+  it('uses only the front face name for double-faced cards', () => {
     const url = buildLigaMagicUrl({
       nameEn: 'Delver of Secrets // Insectile Aberration',
+      namePt: 'Descobridor de Segredos // Aberração Insetoide',
       setCode: 'isd',
     })
-    expect(url).toBe(`${BASE}&card=Delver%20of%20Secrets%20%2F%2F%20Insectile%20Aberration&ed=isd`)
-    expect(new URL(url).searchParams.get('card')).toBe('Delver of Secrets // Insectile Aberration')
+    const params = new URL(url).searchParams
+    expect(params.get('card')).toBe('Delver of Secrets')
+    expect(params.get('aux')).toBe('Descobridor de Segredos')
   })
 })
 
@@ -65,5 +68,13 @@ describe('buildLigaMagicSearchUrl', () => {
     expect(buildLigaMagicSearchUrl('Lightning Bolt')).toBe(
       'https://www.ligamagic.com.br/?view=cards/search&card=Lightning%20Bolt',
     )
+  })
+
+  it('searches double-faced cards by the front face name', () => {
+    expect(
+      new URL(
+        buildLigaMagicSearchUrl('Delver of Secrets // Insectile Aberration'),
+      ).searchParams.get('card'),
+    ).toBe('Delver of Secrets')
   })
 })
