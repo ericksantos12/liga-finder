@@ -21,6 +21,8 @@ blob-report/
 .omc/*
 !.omc/skills/
 .omx/
+# OMC state accidentally created inside subfolders
+src/**/.omc/
 .claude/settings.local.json
 
 # OS / editor
