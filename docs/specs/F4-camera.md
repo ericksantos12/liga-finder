@@ -1,6 +1,6 @@
 # F4 — Câmera e captura
 
-**Status:** pending approval · **Depende de:** F0
+**Status:** aprovado · a implementar · **Depende de:** F0
 
 ## Objetivo
 Tela de câmera com moldura-guia que captura um frame e entrega recortes da carta.

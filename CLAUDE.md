@@ -78,13 +78,14 @@ docs/specs/             # specs do MVP
 | `pnpm build` / `pnpm preview` | build de produção / servir o build |
 | `pnpm test` | unit + integração (Vitest, sem rede) |
 | `pnpm test:coverage` | com cobertura (`src/lib` ≥95%, global ≥80%) |
+| `pnpm test:contract` | contrato com a API real do Scryfall (rede) |
 | `pnpm e2e` | Playwright; sobe build+preview sozinho. `BASE_URL=...` roda contra uma URL publicada |
 | `pnpm lint` / `pnpm typecheck` | oxlint / tsc |
 | `pnpm format` / `pnpm format:check` | Prettier (markdown fora) |
 
 - Pre-commit (Husky + lint-staged): oxlint + Prettier + `vitest related` nos arquivos staged.
 - CI: o check obrigatório é o job agregador **`ci`**. Deploy em `main` roda o CI inteiro, publica no Pages com `BASE_PATH=/liga-finder/` e faz smoke e2e na URL pública.
-- Contrato Scryfall (rede real): `SCRYFALL_CONTRACT=1 pnpm vitest run client.contract`.
+- Contrato Scryfall (rede real, funciona no Windows): `pnpm test:contract`.
 - **Grafo de código (Graphify):** instale uma vez com `uv tool install graphifyy`. Gere o grafo local com `GRAPHIFY_BACKEND=none graphify extract . --code-only && graphify cluster-only .` (só AST, nada sai da máquina). `graphify-out/` fica fora do git; os hooks em `.claude/settings.json` e a skill `/graphify` estão versionados. Regras de uso na seção "graphify" abaixo.
 - **Design (Impeccable):** skill `/impeccable` + agentes `impeccable-*` em `.claude/` (versionados). O detector de design roda via hooks em `.claude/settings.local.json` (pessoal, fora do git): em um clone novo rode `npx impeccable hooks on`. Diagnóstico: `npx impeccable doctor`. Use `/impeccable` para criar, criticar (`critique`), auditar (`audit`) e polir (`polish`) telas — sempre antes de dar uma UI por pronta.
 

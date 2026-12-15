@@ -1,6 +1,6 @@
 # Liga-finder MVP — Visão geral
 
-**Status:** pending approval · **Data:** 2026-12-15
+**Status:** aprovado · **Data:** 2026-12-15
 
 ## Objetivo do MVP
 

@@ -1,6 +1,6 @@
 # F3 — Parser da linha de colecionador (rodapé)
 
-**Status:** pending approval · **Depende de:** F0
+**Status:** implementado · **Depende de:** F0
 
 ## Objetivo
 Função pura que extrai `{ set, number, lang? }` do texto OCR do canto inferior esquerdo da carta (formato M20+, 2019 em diante).

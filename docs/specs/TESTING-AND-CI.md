@@ -1,6 +1,6 @@
 # Estratégia de TDD e CI/CD
 
-**Status:** pending approval
+**Status:** aprovado
 
 ## Ciclo TDD por spec
 1. Copiar os critérios de aceite da spec como testes (`it.todo` → testes reais) **antes** do código.

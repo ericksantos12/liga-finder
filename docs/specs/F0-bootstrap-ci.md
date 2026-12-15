@@ -1,6 +1,6 @@
 # F0 — Bootstrap do projeto + CI/CD
 
-**Status:** pending approval · **Depende de:** —
+**Status:** implementado · **Depende de:** —
 
 ## Objetivo
 Esqueleto do app com toda a cadeia de qualidade funcionando antes da primeira feature.

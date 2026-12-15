@@ -1,6 +1,6 @@
 # F6 — Orquestrador de reconhecimento
 
-**Status:** pending approval · **Depende de:** F2, F3, F5, F7
+**Status:** aprovado · a implementar · **Depende de:** F2, F3, F5, F7
 
 ## Objetivo
 Coordenar captura → OCR → identificação → resultado, com fallbacks claros.

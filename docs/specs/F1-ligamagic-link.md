@@ -1,6 +1,6 @@
 # F1 — Construtor de link do LigaMagic
 
-**Status:** pending approval · **Depende de:** F0
+**Status:** implementado · **Depende de:** F0
 
 ## Objetivo
 Função pura que, dada uma carta (nome EN, nome PT opcional, sigla Scryfall), gera a URL da página do LigaMagic com a edição selecionada.

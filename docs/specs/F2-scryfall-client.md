@@ -1,6 +1,6 @@
 # F2 — Cliente Scryfall
 
-**Status:** pending approval · **Depende de:** F0
+**Status:** implementado · **Depende de:** F0
 
 ## Objetivo
 Cliente tipado e respeitoso com rate limits para os 3 lookups do MVP.
@@ -29,4 +29,4 @@ listPrints(oracleId: string): Promise<Card[]>   // search?q=oracleid:<id>&unique
 - [ ] `listPrints` ordena por data e pagina (`has_more`).
 - [ ] Nome PT ("Raio") resolve para "Lightning Bolt".
 - [ ] Fixtures JSON reais salvas em `src/test/fixtures/scryfall/` (capturadas uma vez, versionadas).
-- [ ] Teste de contrato opcional `pnpm test:contract` (rede real, roda só no cron semanal do CI).
+- [x] Teste de contrato opcional `pnpm test:contract` (rede real, roda só no cron semanal do CI).
