@@ -17,8 +17,10 @@ blob-report/
 .env.*
 !.env.example
 
-# Tooling state
-.omc/
+# Tooling state (OMC: keep project skills versioned)
+.omc/*
+!.omc/skills/
+.omx/
 .claude/settings.local.json
 
 # OS / editor
