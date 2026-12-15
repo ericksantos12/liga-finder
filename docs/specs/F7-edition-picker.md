@@ -2,6 +2,12 @@
 
 **Status:** pending approval · **Depende de:** F1, F2
 
+## Antes de implementar (design com Impeccable)
+Primeira tela real do app: o design é definido aqui, antes do código.
+1. `/impeccable shape` das três telas abaixo: fluxo, estados (carregando, erro, sem resultado) e hierarquia; define a identidade visual e gera o `DESIGN.md`.
+2. Implementar (`tdd` → `execute`) seguindo o `DESIGN.md`.
+3. Antes do PR: `/impeccable critique`, `/impeccable audit` (WCAG 2.2 AA + uso com uma mão, ver `PRODUCT.md`) e `/impeccable polish`.
+
 ## Objetivo
 Primeiro produto utilizável (sem câmera): digitar nome → escolher edição → abrir LigaMagic. Depois é reutilizado pelo orquestrador (F6).
 
