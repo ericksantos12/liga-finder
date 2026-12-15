@@ -1,0 +1,23 @@
+{
+  "object": "list",
+  "total_cards": 1,
+  "has_more": false,
+  "data": [
+    {
+      "object": "card",
+      "id": "3e055d35-9a1a-4c05-9736-1d2aed2098ef",
+      "oracle_id": "4457ed35-7c10-48c8-9776-456485fdf070",
+      "name": "Lightning Bolt",
+      "printed_name": "Raio",
+      "lang": "pt",
+      "set": "clb",
+      "set_name": "Commander Legends: Battle for Baldur's Gate",
+      "collector_number": "187",
+      "released_at": "2022-06-10",
+      "image_uris": {
+        "small": "https://cards.scryfall.io/small/front/3/e/3e055d35-9a1a-4c05-9736-1d2aed2098ef.jpg?1782852503",
+        "normal": "https://cards.scryfall.io/normal/front/3/e/3e055d35-9a1a-4c05-9736-1d2aed2098ef.jpg?1782852503"
+      }
+    }
+  ]
+}
