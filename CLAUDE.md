@@ -55,11 +55,35 @@ Este projeto usa **extensivamente** o [oh-my-claudecode](https://github.com/Yeac
 
 ## Estrutura do projeto
 
-> A definir no bootstrap (F0) — ver `docs/specs/F0-bootstrap-ci.md`.
+```
+src/
+  App.tsx, main.tsx     # shell do app
+  lib/
+    ligamagic/          # F1 — monta URLs do LigaMagic (puro)
+    scryfall/           # F2 — cliente Scryfall (fila, retry, cache)
+    collector/          # F3 — parser do rodapé (puro)
+  features/             # F4+ (camera, ocr, recognition, edition-picker)
+  test/                 # setup do Vitest e fixtures (fixtures/scryfall)
+e2e/                    # Playwright (chromium-mobile, webkit-mobile)
+.github/workflows/      # ci.yml (PRs), deploy.yml (main → GitHub Pages)
+docs/specs/             # specs do MVP
+```
 
 ## Comandos
 
-> A definir (dev, build, test, lint).
+| Comando | O que faz |
+|---|---|
+| `pnpm dev` | servidor de desenvolvimento |
+| `pnpm build` / `pnpm preview` | build de produção / servir o build |
+| `pnpm test` | unit + integração (Vitest, sem rede) |
+| `pnpm test:coverage` | com cobertura (`src/lib` ≥95%, global ≥80%) |
+| `pnpm e2e` | Playwright; sobe build+preview sozinho. `BASE_URL=...` roda contra uma URL publicada |
+| `pnpm lint` / `pnpm typecheck` | oxlint / tsc |
+| `pnpm format` / `pnpm format:check` | Prettier (markdown fora) |
+
+- Pre-commit (Husky + lint-staged): oxlint + Prettier + `vitest related` nos arquivos staged.
+- CI: o check obrigatório é o job agregador **`ci`**. Deploy em `main` roda o CI inteiro, publica no Pages com `BASE_PATH=/liga-finder/` e faz smoke e2e na URL pública.
+- Contrato Scryfall (rede real): `SCRYFALL_CONTRACT=1 pnpm vitest run client.contract`.
 
 ## Convenções
 

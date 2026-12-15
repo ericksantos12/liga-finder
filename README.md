@@ -2,7 +2,9 @@
 
 <div align="center">
 
-  [![Status](https://img.shields.io/badge/status-em%20planejamento-yellow.svg)]()
+  [![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow.svg)]()
+  [![CI](https://github.com/ericksantos12/liga-finder/actions/workflows/ci.yml/badge.svg)](https://github.com/ericksantos12/liga-finder/actions/workflows/ci.yml)
+  [![Deploy](https://github.com/ericksantos12/liga-finder/actions/workflows/deploy.yml/badge.svg)](https://github.com/ericksantos12/liga-finder/actions/workflows/deploy.yml)
   [![GitHub Issues](https://img.shields.io/github/issues/ericksantos12/liga-finder.svg)](https://github.com/ericksantos12/liga-finder/issues)
   [![GitHub Pull Requests](https://img.shields.io/github/issues-pr/ericksantos12/liga-finder.svg)](https://github.com/ericksantos12/liga-finder/pulls)
   [![PWA](https://img.shields.io/badge/plataforma-PWA-5A0FC8.svg)]()
@@ -34,10 +36,9 @@ O **Liga-finder** é um PWA que abre a câmera, lê o rodapé da carta (sigla da
 
 **Diferenciais pretendidos:** edição exata (não só o nome), iOS + Android via link, sem login e sem anúncios, suporte a cartas em português.
 
-> ⚠️ **Status:** em planejamento. Ainda não há código executável — veja o [Roadmap](#roadmap).
+> ⚠️ **Status:** em desenvolvimento. A base (link do LigaMagic, cliente Scryfall e leitura do rodapé) existe; câmera e reconhecimento ainda não — veja o [Roadmap](#roadmap).
 
 ## 🏁 Primeiros passos <a name = "getting_started"></a>
-Estas instruções valerão assim que o bootstrap ([F0](docs/specs/F0-bootstrap-ci.md)) for concluído.
 
 ### Pré-requisitos
 - [Node.js](https://nodejs.org/) 22+
@@ -51,7 +52,7 @@ cd liga-finder
 pnpm install
 pnpm dev
 ```
-Para testar no celular na mesma rede, use `pnpm dev --host` e acesse por HTTPS (ou use o deploy de preview).
+Para testar no celular, use a versão publicada no GitHub Pages (HTTPS é obrigatório para a câmera) ou `pnpm dev --host` com um túnel HTTPS.
 
 ## 🔧 Rodando os testes <a name = "tests"></a>
 O projeto segue **TDD**: os critérios de aceite de cada especificação viram testes antes do código. Estratégia completa em [docs/specs/TESTING-AND-CI.md](docs/specs/TESTING-AND-CI.md).
@@ -59,6 +60,7 @@ O projeto segue **TDD**: os critérios de aceite de cada especificação viram t
 ```bash
 pnpm test            # unitários + integração (Vitest, MSW — sem rede)
 pnpm test:coverage   # com cobertura (mín. 95% em src/lib, 80% global)
+pnpm exec playwright install chromium webkit  # uma vez
 pnpm e2e             # end-to-end (Playwright, câmera simulada, Chromium + WebKit mobile)
 ```
 
@@ -70,7 +72,7 @@ Um conjunto de fotos reais de cartas (`fixtures/cards/`) mede a taxa de acerto d
 
 ### Estilo de código
 ```bash
-pnpm lint && pnpm typecheck && pnpm format --check
+pnpm lint && pnpm typecheck && pnpm format:check
 ```
 
 ## 🎈 Uso <a name="usage"></a>
@@ -94,10 +96,10 @@ Push na `main` com CI verde publica automaticamente no **GitHub Pages** via GitH
 ## 🗺️ Roadmap <a name = "roadmap"></a>
 Cada item é uma especificação independente, entregue em um PR pequeno. Visão geral em [docs/specs/00-overview.md](docs/specs/00-overview.md).
 
-- [ ] [F0 — Bootstrap + CI/CD](docs/specs/F0-bootstrap-ci.md)
-- [ ] [F1 — Link do LigaMagic com edição](docs/specs/F1-ligamagic-link.md)
-- [ ] [F2 — Cliente Scryfall](docs/specs/F2-scryfall-client.md)
-- [ ] [F3 — Parser do rodapé (coleção + número)](docs/specs/F3-collector-parser.md)
+- [x] [F0 — Bootstrap + CI/CD](docs/specs/F0-bootstrap-ci.md)
+- [x] [F1 — Link do LigaMagic com edição](docs/specs/F1-ligamagic-link.md)
+- [x] [F2 — Cliente Scryfall](docs/specs/F2-scryfall-client.md)
+- [x] [F3 — Parser do rodapé (coleção + número)](docs/specs/F3-collector-parser.md)
 - [ ] [F7 — Busca manual e seletor de edição](docs/specs/F7-edition-picker.md)
 - [ ] [F4 — Câmera](docs/specs/F4-camera.md)
 - [ ] [F5 — OCR](docs/specs/F5-ocr.md)
