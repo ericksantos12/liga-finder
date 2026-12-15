@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+dev-dist/
+coverage/
+
+# Tests
+playwright-report/
+test-results/
+blob-report/
+.lighthouseci/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Tooling state
+.omc/
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
