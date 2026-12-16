@@ -50,18 +50,28 @@ describe('cropRegions', () => {
     const card = { x: 100, y: 50, width: 630, height: 880 }
     expect(cropRegions({ width: 1080, height: 1920 }, card)).toEqual({
       full: card,
-      // bottom-left: 0–45% wide, 92–100% high
-      collector: { x: 100, y: 860, width: 284, height: 70 },
-      // name bar: 5–75% wide, 3.5–11% high
-      name: { x: 132, y: 81, width: 441, height: 66 },
+      // bottom-left with slack past the card: -4–62% wide, 84–106% high
+      collector: { x: 75, y: 789, width: 416, height: 194 },
+      // name bar: 1–85% wide, 1–14% high
+      name: { x: 106, y: 59, width: 529, height: 114 },
     })
   })
 
-  it('scales with the frame size', () => {
+  it('scales with the frame size and keeps regions inside the frame', () => {
     const card = { x: 0, y: 0, width: 315, height: 440 }
     const { collector, name } = cropRegions({ width: 315, height: 440 }, card)
-    expect(collector).toEqual({ x: 0, y: 405, width: 142, height: 35 })
-    expect(name).toEqual({ x: 16, y: 15, width: 221, height: 33 })
+    // collector would start at x -12.6 and end at y 466.4: the frame cuts it
+    expect(collector).toEqual({ x: 0, y: 370, width: 195, height: 70 })
+    expect(name).toEqual({ x: 3, y: 4, width: 265, height: 57 })
+  })
+
+  it('never returns a negative size for a region outside the frame', () => {
+    const { collector } = cropRegions(
+      { width: 100, height: 100 },
+      { x: 0, y: 200, width: 63, height: 88 },
+    )
+    expect(collector.width).toBeGreaterThanOrEqual(0)
+    expect(collector.height).toBe(0)
   })
 
   it('clamps a card rect that runs off the frame', () => {

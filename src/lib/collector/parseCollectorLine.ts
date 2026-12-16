@@ -1,6 +1,10 @@
 export type CollectorInfo = {
-  /** Lowercase set code (Scryfall style), e.g. "mom". */
-  set: string
+  /**
+   * Lowercase set code (Scryfall style), e.g. "mom". Missing on cards printed before 2015 (M11:
+   * "… Wizards of the Coast LLC 87/249"), whose footer shows only the set symbol: F6 then finds the
+   * printing by name and number.
+   */
+  set?: string
   /** Collector number without leading zeros. Letter suffix kept ("123a"); star dropped. */
   number: string
   /** Lowercase 2-letter language code, when present and recognized. */
@@ -10,9 +14,10 @@ export type CollectorInfo = {
 }
 
 const NOISE_PATTERNS = [
-  /[™©®][^\n]*/g,
+  // the copyright line, without what may follow it on older cards ("… LLC 87/249")
+  /[™©®]/g,
   /illus\.?[^\n]*/gi,
-  /(?:\b\d{4}\s*)?wizards(?:\s+of\s+the\s+coast)?/gi,
+  /(?:\b(?:19|20)\d{2}\s*[–-]?\s*)?(?:\b(?:19|20)\d{2}\s*)?wizards(?:\s+of\s+the\s+coast)?(?:,?\s*(?:llc|inc)\b\.?)?/gi,
 ]
 
 const LANGS = new Set(['EN', 'ES', 'FR', 'DE', 'IT', 'PT', 'JP', 'KO', 'RU', 'CS', 'CT', 'PH'])
@@ -58,9 +63,9 @@ function parseSet(text: string): { set: string; lang?: string; ambiguous: boolea
 }
 
 /**
- * Extracts set, collector number and language from the OCR text of the
- * bottom-left collector line of a Magic card (M20+ layout).
- * Returns null when no set + number pair can be found.
+ * Extracts set, collector number and language from the OCR text of a Magic card's footer:
+ * "0123 R / MOM • PT" (M15 on) or, on older cards with no set code, "87/249" alone.
+ * Returns null when neither is found.
  */
 export function parseCollectorLine(ocrText: string): CollectorInfo | null {
   const text = NOISE_PATTERNS.reduce((acc, re) => acc.replace(re, ' '), ocrText)
@@ -69,14 +74,48 @@ export function parseCollectorLine(ocrText: string): CollectorInfo | null {
   return parseCleaned(text, false) ?? parseCleaned(text.toUpperCase(), true)
 }
 
-function parseCleaned(text: string, caseFixed: boolean): CollectorInfo | null {
+// The footer is the number line over "SET • LANG": when that pair is there, read only it, so stray
+// digits OCR picks up around the footer (art, text box, sleeve) are not taken for the number.
+function footerPair(text: string): string {
+  const lines = text.split('\n').filter((l) => l.trim()) // OCR may leave a blank line between
+  // from the bottom: the footer ends the crop, text-box words ("EXILE IT") sit above it
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i]!
+    const pair = lines.slice(Math.max(0, i - 1), i + 1).join('\n')
+    if (parseSet(line)?.lang && parseNumber(pair)) return pair
+  }
+  return text
+}
+
+// "87/249": a number with its set total, the only footer data on cards before 2015.
+// Last on its line (it ends the copyright line) and a total of 20 or more: "10/10" is a power.
+const NUMBER_OF_TOTAL_RE = /(?<![A-Za-z0-9])[0-9OISl]{1,4}\/([0-9OISl]{2,4})[^\S\n]*$/m
+
+function parseCleaned(fullText: string, caseFixed: boolean): CollectorInfo | null {
+  const text = footerPair(fullText)
   const number = parseNumber(text)
+  if (!number) return null
   const set = parseSet(text)
-  if (!number || !set) return null
+  const paired = text !== fullText || !!set?.lang
+  const numberOfTotal = NUMBER_OF_TOTAL_RE.exec(fullText)
+  const total = Number(numberOfTotal?.[1]?.replace(/[OISl]/g, (c) => OCR_DIGITS[c] as string))
+  // a set code on the line below ("104/309 R / C17 EH", language misread) means an M15+ footer
+  const setBelow =
+    numberOfTotal && parseSet(fullText.slice(numberOfTotal.index).split('\n')[1] ?? '')
+  if (!paired && numberOfTotal && total >= 20 && !setBelow) {
+    // no "SET • LANG": an older card, whose stray words ("ERIC" from the artist) are no set code
+    const n = parseNumber(numberOfTotal[0])!
+    return { number: n.number, confidence: 'low' }
+  }
+  if (!set) return null
   return {
     set: set.set,
     number: number.number,
     ...(set.lang ? { lang: set.lang } : {}),
-    confidence: caseFixed || number.corrected || set.ambiguous ? 'low' : 'high',
+    // other set-like tokens anywhere in the text still make the set ambiguous (F3 spec)
+    confidence:
+      caseFixed || number.corrected || set.ambiguous || parseSet(fullText)?.ambiguous
+        ? 'low'
+        : 'high',
   }
 }

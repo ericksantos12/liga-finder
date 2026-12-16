@@ -14,17 +14,22 @@
     "test:coverage": "vitest run --coverage",
     "test:contract": "vitest run --mode contract client.contract",
     "gen:edition-ids": "node scripts/gen-liga-edition-ids.mjs",
+    "phone": "pnpm build && vite preview --host --port 4173",
     "e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
   },
   "dependencies": {
+    "@techstark/opencv-js": "5.0.0-release.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/por": "^1.0.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",

@@ -162,3 +162,73 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+.capture-regions figcaption b {
+  display: block;
+  margin-top: 2px;
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+
+/* Photo corner adjust: the photo fits the stage, the handles sit on the card corners. */
+.adjust-stage {
+  display: grid;
+  place-items: center;
+  padding: 22px; /* half a corner handle: a corner on the photo edge stays fully tappable */
+}
+
+.adjust-photo {
+  position: relative;
+  aspect-ratio: var(--ratio);
+  width: 100%; /* fallback without container queries (iOS ≤ 15) */
+  width: min(100cqw, calc(100cqh * var(--ratio)));
+  touch-action: none; /* dragging a handle must not scroll or zoom the page */
+}
+
+.adjust-photo canvas,
+.adjust-photo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.adjust-photo polygon {
+  fill: rgb(232 100 44 / 0.12);
+  stroke: var(--pull);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke; /* the svg is stretched to the photo: keep the line 3px */
+  stroke-linejoin: round;
+}
+
+/* 44px touch target around a small visible ring, centred on the corner. */
+.adjust-handle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+}
+
+.adjust-handle::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 3px solid var(--pull);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.adjust-handle:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+.adjust-stage .camera-hint {
+  z-index: 1;
+  text-shadow: 0 1px 3px #000;
+}

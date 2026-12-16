@@ -80,6 +80,7 @@ docs/specs/             # specs do MVP
 | `pnpm test:coverage` | com cobertura (`src/lib` ≥95%, global ≥80%) |
 | `pnpm test:contract` | contrato com a API real do Scryfall (rede) |
 | `pnpm gen:edition-ids <csv>` | regenera `src/lib/ligamagic/edition-ids.ts` a partir do CSV de edições do LigaMagic (fora do git) |
+| `pnpm phone` | build + preview na rede (porta 4173) para testar no celular: mesmo Wi-Fi pelo IP do PC (só "Escolher foto"; câmera ao vivo exige HTTPS ou `localhost`). Android no USB: `adb reverse tcp:4173 tcp:4173` e abrir `http://localhost:4173` |
 | `pnpm e2e` | Playwright; sobe build+preview sozinho. `BASE_URL=...` roda contra uma URL publicada |
 | `pnpm lint` / `pnpm typecheck` | oxlint / tsc |
 | `pnpm format` / `pnpm format:check` | Prettier (markdown fora) |

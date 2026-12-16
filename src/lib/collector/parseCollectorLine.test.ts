@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseCollectorLine } from './index'
 
 type Expected = {
-  set: string
+  set?: string
   number: string
   lang?: string
   confidence: 'high' | 'low'
@@ -127,6 +127,56 @@ const cases: ReadonlyArray<readonly [string, string, Expected]> = [
     { set: 'mom', number: '123', lang: 'pt', confidence: 'high' },
   ],
   [
+    'stray digits read above the footer (real photo, Lathril FDN 242)',
+    'PF 4\nA\nLN SY\nR 0242 7\nFON EN CAROLINE GARIDA\n1M A ERIN LEE I WER',
+    { set: 'fon', number: '242', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'text-box words that look like a set and a language do not win over the footer',
+    'PAWN ES JUL VTA\nM\nU 0217\nFON EN JONANNES YOSS',
+    { set: 'fon', number: '217', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'blank line between number and set (real photo, Lathril with glare)',
+    '/ A 4\nR 0242 4\n\nFDN EN CAROLINE GARIGA\nJ\nCL C 5 TC CC RY YAY',
+    { set: 'fdn', number: '242', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'number with total and the language misread keeps the set (M15+)',
+    '104/309 R\nC17 EH',
+    { set: 'c17', number: '104', confidence: 'high' },
+  ],
+  [
+    'number with total and no language keeps the set',
+    '123/281 C\nMH3',
+    { set: 'mh3', number: '123', confidence: 'high' },
+  ],
+  [
+    'text-box words above the footer that look like a set and a language',
+    'DEALS 3 DAMAGE\nEXILE IT\n0217 U\nFDN • EN',
+    { set: 'fdn', number: '217', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'stray 1/1 from the rules text above the footer',
+    'CREATE THAT MANY 1/1 TOKENS\n0242 R\nFDN • EN',
+    { set: 'fdn', number: '242', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'M15–M19 footer (Captivating Vampire C17 104)',
+    '104/309 R\nC17 • EN ERIC DESCHAMPS\nTM C 2017 WIZARDS OF THE COAST',
+    { set: 'c17', number: '104', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'before 2015: number after the copyright, no set code (Captivating Vampire M11 87)',
+    'ERIC DESCHAMPS\nTM C 1993 2010 WIZARDS OF THE COAST LLC 87/249',
+    { number: '87', confidence: 'low' },
+  ],
+  [
+    'before 2015, with the symbols and dash kept',
+    '™ & © 1993–2010 Wizards of the Coast LLC 87/249',
+    { number: '87', confidence: 'low' },
+  ],
+  [
     'copyright noise before (year must not be the number)',
     '™ & © 2023 Wizards of the Coast\n0123 R\nMOM • PT',
     { set: 'mom', number: '123', lang: 'pt', confidence: 'high' },
@@ -188,6 +238,8 @@ const cases: ReadonlyArray<readonly [string, string, Expected]> = [
   ],
   ['lowercase garbage stays null', 'random garbage ###', null],
   ['empty string', '', null],
+  ['a 10/10 power and toughness is no collector number', '10/10', null],
+  ['12/12 in the middle of a line is no collector number', 'X 12/12 Y', null],
   ['whitespace only', '   \n  ', null],
   ['garbage', 'random garbage ###', null],
   ['only copyright', '™ & © 2023 Wizards of the Coast, LLC', null],
