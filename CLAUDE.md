@@ -79,6 +79,7 @@ docs/specs/             # specs do MVP
 | `pnpm test` | unit + integração (Vitest, sem rede) |
 | `pnpm test:coverage` | com cobertura (`src/lib` ≥95%, global ≥80%) |
 | `pnpm test:contract` | contrato com a API real do Scryfall (rede) |
+| `pnpm gen:edition-ids <csv>` | regenera `src/lib/ligamagic/edition-ids.ts` a partir do CSV de edições do LigaMagic (fora do git) |
 | `pnpm e2e` | Playwright; sobe build+preview sozinho. `BASE_URL=...` roda contra uma URL publicada |
 | `pnpm lint` / `pnpm typecheck` | oxlint / tsc |
 | `pnpm format` / `pnpm format:check` | Prettier (markdown fora) |
