@@ -8,7 +8,7 @@ type Props = {
   capture: Capture
   onRetry: () => void
   onDone: () => void
-  recognize?: (regions: Regions) => Promise<OcrResult>
+  recognize?: (regions: Regions, signal?: AbortSignal) => Promise<OcrResult>
 }
 
 function collectorLabel(text: string) {
@@ -39,14 +39,12 @@ export function CapturePreview({
   const [ocr, setOcr] = useState<OcrResult | 'reading' | 'failed'>('reading')
   useEffect(() => titleRef.current?.focus(), [])
   useEffect(() => {
-    let stale = false
-    recognize(capture).then(
-      (r) => !stale && setOcr(r),
-      () => !stale && setOcr('failed'),
+    const closed = new AbortController()
+    recognize(capture, closed.signal).then(
+      (r) => !closed.signal.aborted && setOcr(r),
+      () => !closed.signal.aborted && setOcr('failed'),
     )
-    return () => {
-      stale = true
-    }
+    return () => closed.abort()
   }, [capture, recognize])
   const read = typeof ocr === 'object' ? ocr : null
   return (
@@ -67,11 +65,14 @@ export function CapturePreview({
           <figcaption>Rodapé{read && <b>{collectorLabel(read.collectorText)}</b>}</figcaption>
         </figure>
       </div>
-      {ocr === 'reading' && (
-        <p className="capture-note" role="status">
-          Lendo a carta…
-        </p>
-      )}
+      {/* Always mounted, so screen readers announce the change from "reading" to the result. */}
+      <p className="capture-note" role="status">
+        {ocr === 'reading'
+          ? 'Lendo a carta…'
+          : read
+            ? `Lido: ${cleanName(read.nameText) || 'nome não reconhecido'}, ${collectorLabel(read.collectorText)}`
+            : ''}
+      </p>
       {ocr === 'failed' && (
         <p className="capture-note" role="alert">
           Não foi possível ler a carta.

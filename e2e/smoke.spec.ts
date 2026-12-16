@@ -17,4 +17,16 @@ test.describe('smoke', () => {
     )
     expect(overflow).toBeLessThanOrEqual(0)
   })
+
+  test('serves the OCR worker and language data under the base path', async ({ request }) => {
+    for (const file of [
+      'ocr/worker.min.js',
+      'ocr/lang/eng.traineddata.gz',
+      'ocr/lang/por.traineddata.gz',
+    ]) {
+      const res = await request.head(file)
+      expect(res.status(), file).toBe(200)
+      expect(res.headers()['content-type'] ?? '', file).not.toContain('text/html')
+    }
+  })
 })

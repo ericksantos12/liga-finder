@@ -26,6 +26,10 @@ async function makeTesseractWorker(): Promise<OcrWorker> {
     langPath: `${base}lang`,
     gzip: true,
     workerBlobURL: false,
+    // Pages shares one origin across projects: keep our IndexedDB keys apart and versioned.
+    cachePath: 'liga-finder/ocr/4.0.0_best_int',
+    // Failures already reject the job; the default handler would also throw them uncaught.
+    errorHandler: () => {},
   })
 }
 
@@ -50,12 +54,16 @@ type Deps = {
   makeWorker?: () => Promise<OcrWorker>
   prepare?: (blob: Blob) => Promise<HTMLCanvasElement>
   now?: () => number
+  timeoutMs?: number
 }
+
+class OcrTimeout extends Error {}
 
 export function createRecognizer({
   makeWorker = makeTesseractWorker,
   prepare = prepareRegion,
   now = () => performance.now(),
+  timeoutMs = 20_000,
 }: Deps = {}) {
   let worker: Promise<OcrWorker> | null = null
   let queue: Promise<unknown> = Promise.resolve()
@@ -85,10 +93,34 @@ export function createRecognizer({
     return { collectorText, nameText, ms }
   }
 
+  // A worker that crashes after start (wasm abort, out of memory on iOS) never settles its
+  // promises; time the job out and drop the worker so the next capture starts a fresh one.
+  async function guarded(regions: Regions): Promise<OcrResult> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new OcrTimeout('OCR timed out')), timeoutMs)
+    })
+    try {
+      return await Promise.race([run(regions), timeout])
+    } catch (e) {
+      const dead = worker
+      worker = null
+      dead?.then((w) => w.terminate()).catch(() => {})
+      throw e
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   /** Reads both regions; one tesseract worker, created on first use and reused. */
-  function recognizeRegions(regions: Regions): Promise<OcrResult> {
+  function recognizeRegions(regions: Regions, signal?: AbortSignal): Promise<OcrResult> {
     // One worker, one parameter set at a time: overlapping captures wait their turn.
-    const job = queue.then(() => run(regions))
+    // A capture whose screen closed while queued is skipped instead of costing ~2 s.
+    const job = queue.then(() =>
+      signal?.aborted
+        ? Promise.reject(new DOMException('aborted', 'AbortError'))
+        : guarded(regions),
+    )
     queue = job.catch(() => {})
     return job
   }

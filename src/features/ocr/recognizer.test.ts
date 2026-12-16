@@ -45,11 +45,49 @@ describe('createRecognizer', () => {
   })
 
   it('runs overlapping captures one after the other so parameters do not mix', async () => {
+    const log: string[] = []
+    const worker = fakeWorker()
+    const setParameters = worker.setParameters
+    worker.setParameters = vi.fn(async (p: Record<string, string>) => {
+      log.push('set')
+      return setParameters(p)
+    })
+    const recognize = worker.recognize
+    let first = true
+    worker.recognize = vi.fn(async (image, opts) => {
+      if (first) {
+        first = false
+        await new Promise((done) => setTimeout(done, 5)) // the first job is slow
+      }
+      log.push('rec')
+      return recognize(image, opts)
+    })
+    const { recognizeRegions } = createRecognizer({ makeWorker: async () => worker, prepare })
+    await Promise.all([recognizeRegions(regions), recognizeRegions(regions)])
+    expect(log).toEqual(['set', 'rec', 'set', 'rec', 'set', 'rec', 'set', 'rec'])
+  })
+
+  it('drops a worker that hangs and starts a new one on the next capture', async () => {
+    const hung = fakeWorker()
+    hung.recognize = vi.fn(() => new Promise<never>(() => {}))
+    const make = vi
+      .fn<() => Promise<OcrWorker>>()
+      .mockResolvedValueOnce(hung)
+      .mockResolvedValue(fakeWorker())
+    const { recognizeRegions } = createRecognizer({ makeWorker: make, prepare, timeoutMs: 20 })
+    await expect(recognizeRegions(regions)).rejects.toThrow(/timed out/)
+    expect(hung.terminate).toHaveBeenCalled()
+    await expect(recognizeRegions(regions)).resolves.toMatchObject({ nameText: 'N||6' })
+    expect(make).toHaveBeenCalledTimes(2)
+  })
+
+  it('skips a queued capture whose screen already closed', async () => {
     const worker = fakeWorker()
     const { recognizeRegions } = createRecognizer({ makeWorker: async () => worker, prepare })
-    const [a, b] = await Promise.all([recognizeRegions(regions), recognizeRegions(regions)])
-    expect(a).toMatchObject({ collectorText: `C|${COLLECTOR_WHITELIST}|6`, nameText: 'N||6' })
-    expect(b).toMatchObject({ collectorText: `C|${COLLECTOR_WHITELIST}|6`, nameText: 'N||6' })
+    const closed = new AbortController()
+    closed.abort()
+    await expect(recognizeRegions(regions, closed.signal)).rejects.toThrow('aborted')
+    expect(worker.recognize).not.toHaveBeenCalled()
   })
 
   it('measures the time of a capture', async () => {

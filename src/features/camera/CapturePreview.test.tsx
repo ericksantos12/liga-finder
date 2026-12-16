@@ -21,14 +21,15 @@ describe('CapturePreview', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/lendo a carta/i)
     expect(await screen.findByText('Counterspell')).toBeInTheDocument()
     expect(screen.getByText('DSC 114 · EN')).toBeInTheDocument()
-    expect(recognize).toHaveBeenCalledWith(capture)
+    expect(screen.getByRole('status')).toHaveTextContent('Lido: Counterspell, DSC 114 · EN')
+    expect(recognize).toHaveBeenCalledWith(capture, expect.any(AbortSignal))
   })
 
   it('says when the footer could not be read', async () => {
     const recognize = async () => ({ collectorText: '###', nameText: '', ms: 1 })
     render(<CapturePreview capture={capture} onRetry={noop} onDone={noop} recognize={recognize} />)
-    expect(await screen.findByText(/rodapé não reconhecido/i)).toBeInTheDocument()
-    expect(screen.getByText(/nome não reconhecido/i)).toBeInTheDocument()
+    expect(await screen.findByText('Rodapé não reconhecido')).toBeInTheDocument()
+    expect(screen.getByText('Nome não reconhecido')).toBeInTheDocument()
   })
 
   it('reports a recognition failure without blocking the name search', async () => {

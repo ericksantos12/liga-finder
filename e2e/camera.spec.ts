@@ -36,21 +36,25 @@ test('permission denied offers a photo, and the photo goes through', async ({ pa
 
 // Counterspell DSC 114 (English): straight, tilted 6° and shifted ~4% off the guide (F5 option 1).
 // At 6° WebKit may drop the last letter ("Counterspel"); F6's fuzzy search absorbs that.
-for (const [file, name] of [
-  ['counterspell-dsc-114.jpg', /^Counterspell$/],
-  ['counterspell-dsc-114-rot6.jpg', /^Counterspell?$/],
-  ['counterspell-dsc-114-shift.jpg', /^Counterspell$/],
+for (const [file, read] of [
+  ['counterspell-dsc-114.jpg', /^Lido: Counterspell, DSC 114 · EN$/],
+  ['counterspell-dsc-114-rot6.jpg', /^Lido: Counterspell?, DSC 114 · EN$/],
+  ['counterspell-dsc-114-shift.jpg', /^Lido: Counterspell, DSC 114 · EN$/],
 ] as const) {
   test(`reads the name and the collector line of ${file}`, async ({ page }) => {
     test.setTimeout(90_000)
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined })
     })
+    const requested: string[] = []
+    page.on('request', (r) => requested.push(r.url()))
     await page.goto('./')
     await page.getByRole('button', { name: 'Escanear carta' }).click()
     await page.getByLabel('Foto da carta').setInputFiles(path.join(assets, file))
 
-    await expect(page.getByText('DSC 114 · EN')).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByText(name)).toBeVisible()
+    await expect(page.getByRole('status')).toHaveText(read, { timeout: 60_000 })
+    // Worker, core and language data come from our origin, never a CDN.
+    const origin = new URL(page.url()).origin
+    expect(requested.filter((u) => /^https?:/.test(u) && new URL(u).origin !== origin)).toEqual([])
   })
 }

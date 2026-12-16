@@ -65,6 +65,15 @@ describe('cropRegions', () => {
     expect(name).toEqual({ x: 3, y: 4, width: 265, height: 57 })
   })
 
+  it('never returns a negative size for a region outside the frame', () => {
+    const { collector } = cropRegions(
+      { width: 100, height: 100 },
+      { x: 0, y: 200, width: 63, height: 88 },
+    )
+    expect(collector.width).toBeGreaterThanOrEqual(0)
+    expect(collector.height).toBe(0)
+  })
+
   it('clamps a card rect that runs off the frame', () => {
     const { full } = cropRegions(
       { width: 500, height: 500 },

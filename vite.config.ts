@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync } from 'node:fs'
+import { cpSync, mkdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
@@ -25,6 +25,7 @@ function ocrAssets(): Plugin {
     )
   const out = path.resolve('public/ocr')
   const copy = () => {
+    rmSync(out, { recursive: true, force: true }) // no stale files from an older version
     mkdirSync(path.join(out, 'core'), { recursive: true })
     mkdirSync(path.join(out, 'lang'), { recursive: true })
     cpSync(path.join(tesseractDir, 'dist/worker.min.js'), path.join(out, 'worker.min.js'))
@@ -38,7 +39,13 @@ function ocrAssets(): Plugin {
     for (const code of ['eng', 'por'])
       cpSync(lang(code), path.join(out, 'lang', `${code}.traineddata.gz`))
   }
-  return { name: 'ocr-assets', buildStart: copy, configureServer: copy }
+  // In `config`, before Vite reads public/ (dev serves only files it saw at start); not for Vitest.
+  return {
+    name: 'ocr-assets',
+    config: () => {
+      if (!process.env.VITEST) copy()
+    },
+  }
 }
 
 // https://vite.dev/config/

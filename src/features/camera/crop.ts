@@ -45,8 +45,8 @@ export function cropRegions(frame: Size, card: Rect) {
     return round({
       x,
       y,
-      width: Math.min(frame.width, r.x + r.width) - x,
-      height: Math.min(frame.height, r.y + r.height) - y,
+      width: Math.max(0, Math.min(frame.width, r.x + r.width) - x),
+      height: Math.max(0, Math.min(frame.height, r.y + r.height) - y),
     })
   }
   // Regions may reach past the card edge (slack for a photo that is off); the frame bounds them.

@@ -22,6 +22,18 @@ describe('otsuThreshold', () => {
   })
 })
 
+describe('otsuThreshold on three tones', () => {
+  it('picks the split with the largest between-class variance', () => {
+    // 50×0, 25×100, 25×200. t<100: 50·50·150² = 56.25M; 100≤t<200: 75·25·166.7² = 52.08M → t = 0
+    const gray = new Uint8Array([
+      ...Array(50).fill(0),
+      ...Array(25).fill(100),
+      ...Array(25).fill(200),
+    ])
+    expect(otsuThreshold(gray)).toBe(0)
+  })
+})
+
 describe('binarize', () => {
   it('turns light text on a dark footer into dark text on white', () => {
     // 3 dark pixels (background) and 1 light pixel (text)
@@ -41,6 +53,11 @@ describe('binarize', () => {
       height: 1,
     })
     expect([...out.data].filter((_, i) => i % 4 === 0)).toEqual([255, 0, 255, 255])
+  })
+
+  it('maps a uniform image to plain white', () => {
+    const out = binarize({ data: rgba([128, 128, 128], [128, 128, 128]), width: 2, height: 1 })
+    expect([...out.data]).toEqual([255, 255, 255, 255, 255, 255, 255, 255])
   })
 
   it('is deterministic', () => {

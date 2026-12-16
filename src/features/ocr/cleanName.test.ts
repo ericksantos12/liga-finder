@@ -14,6 +14,13 @@ describe('cleanName', () => {
     ['keeps the line with most letters', 'ee\n[ Lightning Bolt |\n~', 'Lightning Bolt'],
     ['inner spaces collapsed', 'Lightning    Bolt', 'Lightning Bolt'],
     ['nothing readable', '| ~ =\n', ''],
+    ['leading +2 stays', '[ +2 Mace |', '+2 Mace'],
+    [
+      'closing quote and parenthesis stay',
+      '| Kongming, "Sleeping Dragon" |',
+      'Kongming, "Sleeping Dragon"',
+    ],
+    ['decomposed accents are recomposed', '[ Anulac\u0327a\u0303o ]', 'Anulação'],
   ])('%s', (_case, input, expected) => {
     expect(cleanName(input)).toBe(expected)
   })

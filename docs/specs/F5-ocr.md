@@ -32,7 +32,10 @@ endireita inclinações pequenas.
 - `src/features/ocr/preprocess.ts`: cinza (Rec. 601) → Otsu → texto escuro em fundo branco
   (o rodapé, claro sobre preto, é invertido). `recognizer.ts` escala ×1–3 até ~1600 px.
 - `src/features/ocr/recognizer.ts`: um worker (`eng+por`, `OEM.LSTM_ONLY`, `best_int`), criado na
-  primeira captura e reaproveitado; capturas simultâneas entram em fila. Rodapé com whitelist,
+  primeira captura e reaproveitado; capturas simultâneas entram em fila (a de uma tela já fechada é
+  pulada). Trabalho que passa de 20 s descarta o worker e a próxima captura cria outro (worker que
+  morre depois de iniciar nunca responde). Cache do IndexedDB em `liga-finder/ocr/4.0.0_best_int`
+  (o domínio do Pages é compartilhado entre projetos). Rodapé com whitelist,
   nome texto livre, ambos PSM 6. `console.debug` do tempo em dev.
 - Arquivos servidos do próprio domínio (`public/ocr/`, copiados de `node_modules` pelo plugin
   `ocrAssets` em `vite.config.ts`): worker 110 KB, um core LSTM ~3,9 MB (o navegador baixa só a
@@ -52,4 +55,8 @@ Medição com OCR real (Chromium headless, Counterspell DSC 114 sobre fundo escu
 
 Rodapé 7/9, nome 5/9. Rotação ≥10° pede a opção 2 ou nova foto. Estas variantes são sintéticas:
 o golden set (≥30 fotos reais) continua sendo o critério de aceite.
+
+A conferir com o golden set: a inversão (texto claro → escuro) decide pela maioria dos pixels da
+região toda; com a região do rodapé passando da carta, mesa clara ou carta de borda branca podem
+inverter errado. Nome com custo de mana longo pode trazer um símbolo lido como letra no fim.
 
