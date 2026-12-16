@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { cropToBlobs, type Capture } from './capture'
 import { guideRect, viewToFrame } from './crop'
+import { PhotoAdjust } from './PhotoAdjust'
+import { warpCard, type Quad } from './warp'
 import './CameraCapture.css'
 
 type Status = 'requesting' | 'active' | 'denied' | 'unsupported' | 'error' | 'bad-image'
@@ -22,11 +24,22 @@ const MESSAGES: Record<Exclude<Status, 'active'>, string> = {
 
 type Props = { onCapture: (capture: Capture) => void; onCancel: () => void }
 
+const PHOTO_MAX = 2000 // px on the longest side: plenty for OCR, a quarter of a 12 MP photo's memory
+const CARD_WIDTH = 1000 // px of the flattened card the regions are cut from
+
+function canvasFor(width: number, height: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  return { canvas, ctx: canvas.getContext('2d', { willReadFrequently: true })! }
+}
+
 export function CameraCapture({ onCapture, onCancel }: Props) {
   const [status, setStatus] = useState<Status>(hasCamera() ? 'requesting' : 'unsupported')
   const [attempt, setAttempt] = useState(0)
   const [torch, setTorch] = useState<boolean | null>(null) // null: not supported
   const [busy, setBusy] = useState(false)
+  const [photo, setPhoto] = useState<ImageData | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const trackRef = useRef<MediaStreamTrack | null>(null)
@@ -108,13 +121,35 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
     let image: ImageBitmap | null = null
     try {
       image = await createImageBitmap(file, { imageOrientation: 'from-image' })
-      const frame = { width: image.width, height: image.height }
-      // shortcut: a photo has no on-screen guide, so the centred guide is assumed; F5 may detect the card.
-      onCapture(await cropToBlobs(image, frame, guideRect(frame)))
+      const scale = Math.min(1, PHOTO_MAX / Math.max(image.width, image.height))
+      const w = Math.round(image.width * scale)
+      const h = Math.round(image.height * scale)
+      const { ctx } = canvasFor(w, h)
+      ctx.drawImage(image, 0, 0, w, h)
+      setPhoto(ctx.getImageData(0, 0, w, h)) // a photo has no guide: PhotoAdjust finds the card
     } catch {
       setStatus('bad-image')
     } finally {
       image?.close()
+      setBusy(false)
+    }
+  }
+
+  // The card flattened from its four corners, so tilt and perspective no longer reach the OCR.
+  async function readAdjusted(corners: Quad) {
+    if (!photo) return
+    setBusy(true)
+    try {
+      const { image, card } = warpCard(photo, corners, { width: CARD_WIDTH, margin: 0.08 })
+      const { canvas, ctx } = canvasFor(image.width, image.height)
+      const pixels = ctx.createImageData(image.width, image.height)
+      pixels.data.set(image.data)
+      ctx.putImageData(pixels, 0, 0)
+      onCapture(await cropToBlobs(canvas, image, card))
+    } catch {
+      setPhoto(null)
+      setStatus('bad-image')
+    } finally {
       setBusy(false)
     }
   }
@@ -129,49 +164,73 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
       aria-busy={busy}
       tabIndex={-1}
     >
-      <div className="camera-stage">
-        <video ref={videoRef} className="camera-video" autoPlay playsInline muted hidden={!live} />
-        {live && (
-          <>
-            <div className="camera-guide" data-testid="card-guide" aria-hidden="true" />
-            <p className="camera-hint">Enquadre a carta inteira na moldura</p>
-            {torch !== null && (
-              <button
-                type="button"
-                className="btn-secondary camera-torch"
-                aria-pressed={torch}
-                onClick={toggleTorch}
-              >
-                Lanterna
+      {photo ? (
+        <PhotoAdjust
+          photo={photo}
+          busy={busy}
+          onConfirm={readAdjusted}
+          onBack={() => setPhoto(null)}
+        />
+      ) : (
+        <>
+          <div className="camera-stage">
+            <video
+              ref={videoRef}
+              className="camera-video"
+              autoPlay
+              playsInline
+              muted
+              hidden={!live}
+            />
+            {live && (
+              <>
+                <div className="camera-guide" data-testid="card-guide" aria-hidden="true" />
+                <p className="camera-hint">Enquadre a carta inteira na moldura</p>
+                {torch !== null && (
+                  <button
+                    type="button"
+                    className="btn-secondary camera-torch"
+                    aria-pressed={torch}
+                    onClick={toggleTorch}
+                  >
+                    Lanterna
+                  </button>
+                )}
+              </>
+            )}
+            <div className="camera-message" hidden={live}>
+              <p role={status === 'requesting' ? 'status' : 'alert'}>
+                {live ? '' : MESSAGES[status]}
+              </p>
+              {(status === 'error' || (status === 'bad-image' && hasCamera())) && (
+                <button type="button" className="btn-secondary" onClick={retry}>
+                  Tentar de novo
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="camera-bar">
+            <button type="button" className="btn-secondary" onClick={onCancel}>
+              Voltar
+            </button>
+            {live && (
+              <button type="button" className="camera-shutter" onClick={capture} disabled={busy}>
+                Capturar
               </button>
             )}
-          </>
-        )}
-        <div className="camera-message" hidden={live}>
-          <p role={status === 'requesting' ? 'status' : 'alert'}>{live ? '' : MESSAGES[status]}</p>
-          {(status === 'error' || (status === 'bad-image' && hasCamera())) && (
-            <button type="button" className="btn-secondary" onClick={retry}>
-              Tentar de novo
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="camera-bar">
-        <button type="button" className="btn-secondary" onClick={onCancel}>
-          Voltar
-        </button>
-        {live && (
-          <button type="button" className="camera-shutter" onClick={capture} disabled={busy}>
-            Capturar
-          </button>
-        )}
-        {status !== 'requesting' && (
-          <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>
-            Usar foto
-          </button>
-        )}
-      </div>
+            {status !== 'requesting' && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => fileRef.current?.click()}
+              >
+                Usar foto
+              </button>
+            )}
+          </div>
+        </>
+      )}
 
       <input
         ref={fileRef}

@@ -3,6 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CameraCapture } from './CameraCapture'
 import { cropToBlobs } from './capture'
 
+// OpenCV is not loaded in jsdom: the card is "found" at these corners.
+const FOUND = [
+  { x: 100, y: 80 },
+  { x: 520, y: 90 },
+  { x: 530, y: 800 },
+  { x: 90, y: 790 },
+]
+vi.mock('./detectCard', () => ({ detectCard: vi.fn(async () => FOUND) }))
+
 vi.mock('./capture', () => ({
   cropToBlobs: vi.fn(async () => ({
     full: new Blob(['f']),
@@ -122,18 +131,41 @@ describe('CameraCapture', () => {
     await waitFor(() => expect(track.stop).toHaveBeenCalled())
   })
 
-  it('crops an uploaded photo and hands over the regions', async () => {
+  it('lets the corners of an uploaded photo be checked, then crops the flattened card', async () => {
     setMedia(undefined)
+    // jsdom has no canvas: a 2D context that hands back blank pixels is enough here
+    const pixels = (w: number, h: number) => ({
+      width: w,
+      height: h,
+      data: new Uint8ClampedArray(w * h * 4),
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+      putImageData: vi.fn(),
+      getImageData: (_x: number, _y: number, w: number, h: number) => pixels(w, h),
+      createImageData: pixels,
+    } as unknown as CanvasRenderingContext2D)
     const onCapture = vi.fn()
     render(<CameraCapture onCapture={onCapture} onCancel={noop} />)
     const file = new File(['x'], 'card.jpg', { type: 'image/jpeg' })
     fireEvent.change(screen.getByLabelText('Foto da carta'), { target: { files: [file] } })
+
+    expect(
+      await screen.findByText('Confira se os cantos estão na borda da carta.'),
+    ).toBeInTheDocument()
+    expect(onCapture).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Ler carta' }))
+
     await waitFor(() => expect(onCapture).toHaveBeenCalled())
     expect(Object.keys(onCapture.mock.calls[0]![0])).toEqual([
       'full',
       'collectorRegion',
       'nameRegion',
     ])
+    // 1000 px card (63:88 → 1397 px tall) with an 8% margin: 80 px each side, 112 px top and bottom
+    const [, frame, card] = vi.mocked(cropToBlobs).mock.calls.at(-1)!
+    expect(frame).toMatchObject({ width: 1160, height: 1621 })
+    expect(card).toEqual({ x: 80, y: 112, width: 1000, height: 1397 })
   })
 
   it('goes back on "Voltar"', () => {

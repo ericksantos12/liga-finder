@@ -15,6 +15,8 @@ describe('cleanName', () => {
     ['inner spaces collapsed', 'Lightning    Bolt', 'Lightning Bolt'],
     ['nothing readable', '| ~ =\n', ''],
     ['leading +2 stays', '[ +2 Mace |', '+2 Mace'],
+    ['art fragments lose to a real word', '[ Counterspell |\nCe NO E oe te od Pp', 'Counterspell'],
+    ['short words still count when the line has a long one', 'Ox of Agonas\nx', 'Ox of Agonas'],
     [
       'closing quote and parenthesis stay',
       '| Kongming, "Sleeping Dragon" |',

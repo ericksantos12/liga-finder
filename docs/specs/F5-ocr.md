@@ -1,6 +1,6 @@
 # F5 — OCR
 
-**Status:** em andamento — base e opção 1 implementadas; falta o golden set de fotos reais · **Depende de:** F4
+**Status:** em andamento — base, opção 1 e opção 2 + ajuste manual (modo foto) implementados; falta o golden set de fotos reais · **Depende de:** F4
 
 ## Objetivo
 Extrair texto das regiões do rodapé e do nome com tesseract.js, rodando em Web Worker.
@@ -59,4 +59,36 @@ o golden set (≥30 fotos reais) continua sendo o critério de aceite.
 A conferir com o golden set: a inversão (texto claro → escuro) decide pela maioria dos pixels da
 região toda; com a região do rodapé passando da carta, mesa clara ou carta de borda branca podem
 inverter errado. Nome com custo de mana longo pode trazer um símbolo lido como letra no fim.
+
+## Modo foto — opção 2 + ajuste manual (2026-12-16)
+A primeira foto real (Dwynen FDN 0217, sleeve laranja sobre playmat) mostrou que, sem guia na tela,
+a carta não fica onde o guia supõe: ocupava ~84% dele e mais para baixo, e o OCR leu "premr" e
+nenhum rodapé. Decisão do usuário: detecção automática **e** ajuste manual.
+
+- `src/features/camera/detectCard.ts`: OpenCV.js (`@techstark/opencv-js`, carregado só ao escolher
+  uma foto; chunk de 3,95 MB gzip servido pelo próprio domínio). Canny → contornos → maior
+  quadrilátero convexo com proporção de carta (altura/largura 1,2–1,65). Em fundo poluído a borda
+  externa se funde com o fundo e o resultado costuma ser a moldura interna (2–5% para dentro); as
+  regiões do OCR têm folga para isso.
+- `src/features/camera/PhotoAdjust.tsx`: a foto com os 4 cantos arrastáveis (toque, mouse; setas do
+  teclado, Shift = passo maior). Começa no guia, pula para a detecção se ninguém mexeu antes.
+- `src/features/camera/warp.ts`: homografia dos 4 cantos para uma carta plana de 1000 px com 8% de
+  margem; as regiões são cortadas dela. A foto é reduzida a 2000 px no maior lado ao ser lida.
+- `cleanName` passou a preferir linhas com palavras de ≥3 letras: no WebKit a arte gerava uma
+  linha de fragmentos ("Ce NO E oe te od Pp") com mais letras que "Counterspell".
+
+Medição com OCR real (Chromium; build de produção):
+
+| Foto | Opção 1 (guia) | Opção 2 (detecção + carta plana) |
+|---|---|---|
+| Counterspell: reta, 3°, 6°, perspectiva, deslocada 4% e 9%, pequena | nome 5/7, rodapé 7/7 | 7/7 nos dois |
+| Counterspell 10° / 15° | ❌ | ✅ |
+| Dwynen (foto real) | "premr" / nada | "Dwynen. Gilt Leaf Daen" / "FON 217 · EN" |
+
+Detecção ~1,5 s e OCR ~1,6 s no desktop (OpenCV já em cache). No WebKit o Dwynen sai
+"Gilt eat Daen" / "FOUN 217": **F6 precisa casar código de coleção e nome com tolerância** (O↔D,
+letra a mais), confirmando pelo número e pelo nome no Scryfall.
+
+A câmera ao vivo continua usando o guia (a pessoa enquadra); levar a detecção para ela fica para
+depois do golden set.
 

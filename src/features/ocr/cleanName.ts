@@ -1,4 +1,8 @@
 const letters = (s: string) => (s.match(/\p{L}/gu) ?? []).length
+// Art read as text comes out as 1–2 letter fragments ("Ce NO oe te"); a card name has a longer word.
+const wordLetters = (s: string) =>
+  s.split(/[^\p{L}\p{M}]+/u).reduce((n, w) => n + (letters(w) >= 3 ? letters(w) : 0), 0)
+const score = (s: string) => wordLetters(s) * 1000 + letters(s)
 
 // A closing ")" or '"' is part of the name only when it closes something; else it is a border.
 function dropUnbalancedEnd(l: string): string {
@@ -22,5 +26,5 @@ export function cleanName(ocrText: string): string {
         .trim(),
     )
     .map(dropUnbalancedEnd)
-  return lines.reduce((best, l) => (letters(l) > letters(best) ? l : best), '')
+  return lines.reduce((best, l) => (score(l) > score(best) ? l : best), '')
 }
