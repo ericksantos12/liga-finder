@@ -28,6 +28,7 @@ parseCollectorLine(ocrText: string): { set?: string; number: string; lang?: stri
 - Quando há o par "número / SIGLA • IDIOMA", lê só essas duas linhas (dígitos soltos em volta não viram número).
 - Sem sigla com idioma, um número `n/total` é lido como rodapé antigo: `{ number, confidence: 'low' }` sem `set` (F6 busca por nome + número).
 - Retorna `null` se não achar sigla + número nem `n/total`.
+- `snapSetCode(lida, conhecidas)` troca uma sigla que não existe pela sigla conhecida mais próxima (`fon`/`foun` → `fdn`): distância de edição em que letras que o OCR confunde (O/D/0/Q, I/L/1/T, S/5, B/8, U/V…) custam meio; aceita até 1,5 e só com uma única melhor candidata. A tela de leitura mostra a sigla corrigida; as siglas conhecidas são as da tabela do LigaMagic (F1).
 
 ## Critérios de aceite (tabela de casos — teste parametrizado `it.each`)
 - [x] ≥25 casos de texto, incluindo: formato limpo, `/total`, zeros à esquerda, `O` no lugar de `0`, ruído extra (texto do artista/copyright), foil, idiomas PT/EN, siglas de 4 letras, lixo total → `null`.

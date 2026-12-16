@@ -15,9 +15,8 @@ Coordenar captura → OCR → identificação → resultado, com fallbacks claro
 
 ## Entrada vinda da F5 (o que o OCR entrega de fato)
 Medido com fotos reais (F5, 2026-12-16):
-- **Sigla com erro de leitura:** FDN sai "FON" ou "FOUN". Antes de desistir do rodapé, tentar siglas
-  parecidas (distância de edição ≤1–2, trocas O↔D, U a mais) e aceitar a que tiver a carta com aquele
-  número **e** nome parecido.
+- **Sigla com erro de leitura:** FDN sai "FON" ou "FOUN". `snapSetCode` (F3) já corrige para a sigla
+  conhecida mais próxima; a F6 confirma pela carta com aquele número **e** nome parecido.
 - **Nome com letras trocadas:** "Gilt eat Daen", "Flves": a comparação de nome tem de ser tolerante
   (similaridade, não igualdade).
 - **Rodapé antigo (antes de 2015):** F3 devolve só `{ number }`, sem `set`. Caminho: fuzzy pelo nome

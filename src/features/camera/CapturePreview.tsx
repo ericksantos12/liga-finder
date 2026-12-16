@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { parseCollectorLine } from '../../lib/collector'
+import { parseCollectorLine, snapSetCode } from '../../lib/collector'
+import { LIGA_EDITION_IDS } from '../../lib/ligamagic/edition-ids'
 import { cleanName } from '../ocr/cleanName'
 import { recognizer, type OcrResult, type Regions } from '../ocr/recognizer'
 import type { Capture } from './capture'
@@ -11,10 +12,14 @@ type Props = {
   recognize?: (regions: Regions, signal?: AbortSignal) => Promise<OcrResult>
 }
 
+// The footer OCR misreads letters ("FON" for FDN): show the known set code it stands for.
+const KNOWN_SETS = new Set(Object.keys(LIGA_EDITION_IDS))
+
 function collectorLabel(text: string) {
   const c = parseCollectorLine(text)
   if (!c) return 'Rodapé não reconhecido'
-  const set = c.set ? `${c.set.toUpperCase()} ` : 'nº '
+  const code = c.set && (snapSetCode(c.set, KNOWN_SETS)?.set ?? c.set)
+  const set = code ? `${code.toUpperCase()} ` : 'nº '
   return `${set}${c.number}${c.lang ? ` · ${c.lang.toUpperCase()}` : ''}`
 }
 
