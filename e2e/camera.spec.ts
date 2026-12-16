@@ -33,3 +33,24 @@ test('permission denied offers a photo, and the photo goes through', async ({ pa
   await page.getByRole('button', { name: 'Buscar pelo nome' }).click()
   await expect(page.getByLabel('Nome da carta')).toBeFocused()
 })
+
+// Counterspell DSC 114 (English): straight, tilted 6° and shifted ~4% off the guide (F5 option 1).
+// At 6° WebKit may drop the last letter ("Counterspel"); F6's fuzzy search absorbs that.
+for (const [file, name] of [
+  ['counterspell-dsc-114.jpg', /^Counterspell$/],
+  ['counterspell-dsc-114-rot6.jpg', /^Counterspell?$/],
+  ['counterspell-dsc-114-shift.jpg', /^Counterspell$/],
+] as const) {
+  test(`reads the name and the collector line of ${file}`, async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined })
+    })
+    await page.goto('./')
+    await page.getByRole('button', { name: 'Escanear carta' }).click()
+    await page.getByLabel('Foto da carta').setInputFiles(path.join(assets, file))
+
+    await expect(page.getByText('DSC 114 · EN')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(name)).toBeVisible()
+  })
+}

@@ -30,25 +30,32 @@ export function viewToFrame(rect: Rect, view: Size, frame: Size): Rect {
   })
 }
 
-// Regions relative to the card. shortcut: guessed from card layout, tune with real photos in F5.
-const COLLECTOR = { x: 0, y: 0.92, width: 0.45, height: 0.08 }
-const NAME = { x: 0.05, y: 0.035, width: 0.7, height: 0.075 } // tuned on Counterspell DSC 114
+// Regions relative to the card (F5 option 1). Measured on Counterspell DSC 114, the text sits at
+// 0–45% × 92–98% (collector) and 5–45% × 4–10% (name). The collector region reaches past the card
+// so a photo shifted ~5% or a card shot smaller still holds it; OCR finds the pattern inside.
+// The name region stays tight: more slack pulled art into the OCR. Tuned on tilted and shifted
+// variants: footer read in 7/9, name in 5/9; ≥10° rotation still fails (needs option 2).
+const COLLECTOR = { x: -0.04, y: 0.84, width: 0.66, height: 0.22 }
+const NAME = { x: 0.01, y: 0.01, width: 0.84, height: 0.13 }
 
 export function cropRegions(frame: Size, card: Rect) {
-  const x = Math.max(0, card.x)
-  const y = Math.max(0, card.y)
-  const full = round({
-    x,
-    y,
-    width: Math.min(frame.width, card.x + card.width) - x,
-    height: Math.min(frame.height, card.y + card.height) - y,
-  })
-  const part = (p: Rect) =>
-    round({
-      x: full.x + p.x * full.width,
-      y: full.y + p.y * full.height,
-      width: p.width * full.width,
-      height: p.height * full.height,
+  const clamp = (r: Rect) => {
+    const x = Math.max(0, r.x)
+    const y = Math.max(0, r.y)
+    return round({
+      x,
+      y,
+      width: Math.min(frame.width, r.x + r.width) - x,
+      height: Math.min(frame.height, r.y + r.height) - y,
     })
-  return { full, collector: part(COLLECTOR), name: part(NAME) }
+  }
+  // Regions may reach past the card edge (slack for a photo that is off); the frame bounds them.
+  const part = (p: Rect) =>
+    clamp({
+      x: card.x + p.x * card.width,
+      y: card.y + p.y * card.height,
+      width: p.width * card.width,
+      height: p.height * card.height,
+    })
+  return { full: clamp(card), collector: part(COLLECTOR), name: part(NAME) }
 }
