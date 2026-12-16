@@ -52,8 +52,8 @@ describe('cropRegions', () => {
       full: card,
       // bottom-left: 0–45% wide, 92–100% high
       collector: { x: 100, y: 860, width: 284, height: 70 },
-      // name bar: 5–75% wide, 3–9% high
-      name: { x: 132, y: 76, width: 441, height: 53 },
+      // name bar: 5–75% wide, 3.5–11% high
+      name: { x: 132, y: 81, width: 441, height: 66 },
     })
   })
 
@@ -61,7 +61,7 @@ describe('cropRegions', () => {
     const card = { x: 0, y: 0, width: 315, height: 440 }
     const { collector, name } = cropRegions({ width: 315, height: 440 }, card)
     expect(collector).toEqual({ x: 0, y: 405, width: 142, height: 35 })
-    expect(name).toEqual({ x: 16, y: 13, width: 221, height: 26 })
+    expect(name).toEqual({ x: 16, y: 15, width: 221, height: 33 })
   })
 
   it('clamps a card rect that runs off the frame', () => {

@@ -32,7 +32,7 @@ export function viewToFrame(rect: Rect, view: Size, frame: Size): Rect {
 
 // Regions relative to the card. shortcut: guessed from card layout, tune with real photos in F5.
 const COLLECTOR = { x: 0, y: 0.92, width: 0.45, height: 0.08 }
-const NAME = { x: 0.05, y: 0.03, width: 0.7, height: 0.06 }
+const NAME = { x: 0.05, y: 0.035, width: 0.7, height: 0.075 } // tuned on Counterspell DSC 114
 
 export function cropRegions(frame: Size, card: Rect) {
   const x = Math.max(0, card.x)
