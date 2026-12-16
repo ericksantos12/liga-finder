@@ -18,11 +18,11 @@ Tela de câmera com moldura-guia que captura um frame e entrega recortes da cart
 - [x] Unit: `cropRegions(frame, frameRect)` retorna retângulos corretos para frames de tamanhos diferentes (puro, testável).
 - [x] Unit (RTL + mock `mediaDevices`): cada estado renderiza a UI certa; tracks são paradas no unmount.
 - [x] E2E Chromium com `--use-fake-device-for-media-stream --use-file-for-fake-video-capture=e2e/assets/card.y4m`: captura gera imagem não vazia.
-- [x] E2E: permissão negada → mostra botão de fallback de arquivo; upload de `e2e/assets/counterspell-dsc-114.jpg` segue o fluxo.
+- [x] E2E: permissão negada → mostra botão de fallback de arquivo; upload de uma foto real (`e2e/assets/dwynen-fdn-217-photo.jpg`) segue o fluxo.
 - [ ] Manual (checklist no PR): testado em 1 Android Chrome e 1 iPhone Safari reais via URL do Pages.
 
 ## Notas de implementação (2026-12-16)
-- Foto do e2e: Counterspell DSC 114 (imagem do Scryfall sobre fundo escuro, `e2e/assets/counterspell-dsc-114.jpg`). O vídeo da câmera falsa (`card.y4m`) segue sintético.
+- Fotos do e2e: fotos reais de celular (Dwynen e Lathril, FDN) em `e2e/assets`; as do Counterspell DSC 114 saíram em 2026-12-16. O vídeo da câmera falsa (`card.y4m`) segue sintético.
 - Regiões de nome/rodapé são estimativas (`src/features/camera/crop.ts`); ajustar com fotos reais na F5.
 - Foto enviada é recortada pela moldura centralizada (sem guia na câmera nativa); a F5 pode detectar a carta.
 - Até a F5, a captura mostra a prévia dos recortes e leva para a busca pelo nome.

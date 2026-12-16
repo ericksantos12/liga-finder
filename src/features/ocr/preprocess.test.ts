@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { binarize, otsuThreshold, toGray } from './preprocess'
+import { binarize, binarizeLightText, otsuThreshold, toGray } from './preprocess'
 
 const rgba = (...px: [number, number, number][]) =>
   new Uint8ClampedArray(px.flatMap(([r, g, b]) => [r, g, b, 255]))
@@ -69,5 +69,37 @@ describe('binarize', () => {
       height: 8,
     }
     expect([...binarize(img).data]).toEqual([...binarize(img).data])
+  })
+})
+
+describe('binarizeLightText', () => {
+  // 200×100: light text box on the top half, black border below with one light stroke (footer
+  // text) and one dark letter inside the text box
+  function card() {
+    const w = 200
+    const h = 100
+    const data = new Uint8ClampedArray(w * h * 4)
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        let v = y < 50 ? 220 : 20
+        if (y >= 70 && y < 73 && x >= 40 && x < 160) v = 120 // dim footer text
+        if (y >= 20 && y < 23 && x >= 40 && x < 160) v = 30 // text-box letter
+        data.fill(v, (y * w + x) * 4, (y * w + x) * 4 + 3)
+        data[(y * w + x) * 4 + 3] = 255
+      }
+    return { data, width: w, height: h }
+  }
+  const at = (p: { data: Uint8ClampedArray; width: number }, x: number, y: number) =>
+    p.data[(y * p.width + x) * 4]
+
+  it('turns dim light text on the dark border black', () => {
+    const out = binarizeLightText(card())
+    expect(at(out, 100, 71)).toBe(0)
+    expect(at(out, 100, 85)).toBe(255) // border around it stays white
+  })
+
+  it('leaves the light text box out, letters and all', () => {
+    const out = binarizeLightText(card())
+    for (const y of [10, 21, 24, 40]) expect(at(out, 100, y)).toBe(255)
   })
 })

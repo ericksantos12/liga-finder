@@ -27,6 +27,45 @@ describe('createRecognizer', () => {
     expect(make).not.toHaveBeenCalled()
   })
 
+  it('reads the footer again with the global threshold when the first read has no full footer', async () => {
+    const worker = fakeWorker()
+    const read = { 'C:footer': 'CAO 4', C: 'R 0242\nFDN • EN' } as Record<string, string>
+    worker.recognize = vi.fn(async (image: unknown) => ({
+      data: { text: read[String(image)] ?? 'N' },
+    }))
+    const footerAware = async (b: Blob, footer?: boolean) =>
+      `${String(b)}${footer ? ':footer' : ''}` as unknown as HTMLCanvasElement
+    const { recognizeRegions } = createRecognizer({
+      makeWorker: async () => worker,
+      prepare: footerAware,
+    })
+    expect((await recognizeRegions(regions)).collectorText).toBe('R 0242\nFDN • EN')
+  })
+
+  it('takes a partial footer from the retry when the first read parses to nothing', async () => {
+    const worker = fakeWorker()
+    const read = { 'C:footer': 'zz', C: '0123 R\nMOM' } as Record<string, string>
+    worker.recognize = vi.fn(async (image: unknown) => ({
+      data: { text: read[String(image)] ?? 'N' },
+    }))
+    const footerAware = async (b: Blob, footer?: boolean) =>
+      `${String(b)}${footer ? ':footer' : ''}` as unknown as HTMLCanvasElement
+    const { recognizeRegions } = createRecognizer({
+      makeWorker: async () => worker,
+      prepare: footerAware,
+    })
+    expect((await recognizeRegions(regions)).collectorText).toBe('0123 R\nMOM')
+  })
+
+  it('keeps the first footer read when the global threshold finds nothing either', async () => {
+    const worker = fakeWorker()
+    worker.recognize = vi.fn(async (image: unknown) => ({
+      data: { text: String(image) === 'C' ? 'CAO 4' : 'zz' },
+    }))
+    const { recognizeRegions } = createRecognizer({ makeWorker: async () => worker, prepare })
+    expect((await recognizeRegions(regions)).collectorText).toBe('CAO 4')
+  })
+
   it('reads the footer with the collector whitelist and the name as free text', async () => {
     const worker = fakeWorker()
     const { recognizeRegions } = createRecognizer({ makeWorker: async () => worker, prepare })
@@ -64,7 +103,8 @@ describe('createRecognizer', () => {
     })
     const { recognizeRegions } = createRecognizer({ makeWorker: async () => worker, prepare })
     await Promise.all([recognizeRegions(regions), recognizeRegions(regions)])
-    expect(log).toEqual(['set', 'rec', 'set', 'rec', 'set', 'rec', 'set', 'rec'])
+    // per capture: footer, footer again with the global threshold (the fake text is no footer), name
+    expect(log).toEqual(['set', 'rec', 'rec', 'set', 'rec', 'set', 'rec', 'rec', 'set', 'rec'])
   })
 
   it('drops a worker that hangs and starts a new one on the next capture', async () => {

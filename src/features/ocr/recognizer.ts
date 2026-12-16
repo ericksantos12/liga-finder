@@ -1,4 +1,5 @@
-import { binarize } from './preprocess'
+import { parseCollectorLine } from '../../lib/collector'
+import { binarize, binarizeLightText } from './preprocess'
 
 /** The subset of a tesseract.js worker this module uses. */
 export interface OcrWorker {
@@ -33,8 +34,15 @@ async function makeTesseractWorker(): Promise<OcrWorker> {
   })
 }
 
+// A misread footer still parses ("CAO 4"); a real one carries the language ("FDN • EN") or, before
+// 2015, a number with its set total and no set code ("87/249").
+const looksLikeFooter = (text: string) => {
+  const c = parseCollectorLine(text)
+  return !!c && (!!c.lang || !c.set)
+}
+
 /** Scales small crops ×2–3 and binarizes them on a canvas. */
-async function prepareRegion(blob: Blob): Promise<HTMLCanvasElement> {
+async function prepareRegion(blob: Blob, footer = false): Promise<HTMLCanvasElement> {
   const image = await createImageBitmap(blob)
   const scale = Math.min(3, Math.max(1, 1600 / image.width))
   const canvas = document.createElement('canvas')
@@ -45,14 +53,14 @@ async function prepareRegion(blob: Blob): Promise<HTMLCanvasElement> {
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
   image.close()
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  pixels.data.set(binarize(pixels).data)
+  pixels.data.set((footer ? binarizeLightText : binarize)(pixels).data)
   ctx.putImageData(pixels, 0, 0)
   return canvas
 }
 
 type Deps = {
   makeWorker?: () => Promise<OcrWorker>
-  prepare?: (blob: Blob) => Promise<HTMLCanvasElement>
+  prepare?: (blob: Blob, footer?: boolean) => Promise<HTMLCanvasElement>
   now?: () => number
   timeoutMs?: number
 }
@@ -79,13 +87,25 @@ export function createRecognizer({
   async function run({ collectorRegion, nameRegion }: Regions): Promise<OcrResult> {
     const start = now()
     const w = await getWorker()
-    const [collector, name] = await Promise.all([prepare(collectorRegion), prepare(nameRegion)])
+    const [collector, name] = await Promise.all([
+      prepare(collectorRegion, true),
+      prepare(nameRegion),
+    ])
     // rotateAuto straightens small tilts, so a crooked photo still reads (F5 option 1).
     await w.setParameters({
       tessedit_pageseg_mode: SINGLE_BLOCK,
       tessedit_char_whitelist: COLLECTOR_WHITELIST,
     })
-    const collectorText = (await w.recognize(collector, { rotateAuto: true })).data.text
+    let collectorText = (await w.recognize(collector, { rotateAuto: true })).data.text
+    if (!looksLikeFooter(collectorText)) {
+      // Not the usual light-on-black footer (or a footer too sharp for the local threshold): retry
+      // with the global threshold. Costs a second pass only when the first read has no full footer.
+      const plain = await prepare(collectorRegion)
+      const retry = (await w.recognize(plain, { rotateAuto: true })).data.text
+      const firstParses = !!parseCollectorLine(collectorText)
+      if (looksLikeFooter(retry) || (!firstParses && parseCollectorLine(retry)))
+        collectorText = retry
+    }
     await w.setParameters({ tessedit_pageseg_mode: SINGLE_BLOCK, tessedit_char_whitelist: '' })
     const nameText = (await w.recognize(name, { rotateAuto: true })).data.text
     const ms = Math.round(now() - start)

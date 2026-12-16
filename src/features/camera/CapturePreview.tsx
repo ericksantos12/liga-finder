@@ -14,7 +14,8 @@ type Props = {
 function collectorLabel(text: string) {
   const c = parseCollectorLine(text)
   if (!c) return 'Rodapé não reconhecido'
-  return `${c.set.toUpperCase()} ${c.number}${c.lang ? ` · ${c.lang.toUpperCase()}` : ''}`
+  const set = c.set ? `${c.set.toUpperCase()} ` : 'nº '
+  return `${set}${c.number}${c.lang ? ` · ${c.lang.toUpperCase()}` : ''}`
 }
 
 /** An <img> for a Blob; the object URL lives exactly as long as the element (StrictMode-safe). */

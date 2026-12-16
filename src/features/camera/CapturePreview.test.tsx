@@ -32,6 +32,16 @@ describe('CapturePreview', () => {
     expect(screen.getByText('Nome não reconhecido')).toBeInTheDocument()
   })
 
+  it('shows only the number for a card printed before 2015 (no set code)', async () => {
+    const recognize = async () => ({
+      collectorText: 'TM C 1993 2010 WIZARDS OF THE COAST LLC 87/249',
+      nameText: 'Captivating Vampire',
+      ms: 1,
+    })
+    render(<CapturePreview capture={capture} onRetry={noop} onDone={noop} recognize={recognize} />)
+    expect(await screen.findByText('nº 87')).toBeInTheDocument()
+  })
+
   it('reports a recognition failure without blocking the name search', async () => {
     const recognize = async () => Promise.reject(new Error('offline'))
     render(<CapturePreview capture={capture} onRetry={noop} onDone={noop} recognize={recognize} />)

@@ -26,7 +26,7 @@ test('permission denied offers a photo, and the photo goes through', async ({ pa
   await expect(page.getByRole('button', { name: 'Usar foto' })).toBeVisible()
   await page
     .getByLabel('Foto da carta')
-    .setInputFiles(path.join(assets, 'counterspell-dsc-114.jpg'))
+    .setInputFiles(path.join(assets, 'dwynen-fdn-217-photo.jpg'))
   await readAdjustedPhoto(page)
 
   await expect(page.getByRole('heading', { name: 'Carta capturada' })).toBeVisible()
@@ -43,17 +43,18 @@ async function readAdjustedPhoto(page: Page) {
   await page.getByRole('button', { name: 'Ler carta' }).click()
 }
 
-// Counterspell DSC 114 (English): straight, tilted 6° and 15°, shifted ~4% off the guide; and a
-// real phone photo (Dwynen FDN 0217 in an orange sleeve on a playmat, card smaller and lower than
-// the guide). The card is found and flattened, so tilt no longer matters. On the real photo the
-// tiny footer reads "FON" or "FOUN" for FDN and "Leaf" may come out "eat": F6 must match set codes
-// and names tolerantly, so the test pins what is reliable: Dwynen, Gilt, Daen and 217 · EN.
+// Real phone photos of FDN cards: Dwynen 0217 in an orange sleeve on a playmat and without a
+// sleeve on a dark cloth; Lathril 0242 in a sleeve with a light glare on the art, and in sunlight.
+// The card is found and flattened, so tilt and position do not matter. The tiny footer reads FDN
+// as "FON" and words like "Leaf" or "Elves" come out "eat" or "Flves": F6 must match set codes and
+// names tolerantly, so the test pins what is reliable: the name's sure words, number and language.
 for (const [file, read] of [
-  ['counterspell-dsc-114.jpg', /^Lido: Counterspell, DSC 114 · EN$/],
-  ['counterspell-dsc-114-rot6.jpg', /^Lido: Counterspell, DSC 114 · EN$/],
-  ['counterspell-dsc-114-rot15.jpg', /^Lido: Counterspell, DSC 114 · EN$/],
-  ['counterspell-dsc-114-shift.jpg', /^Lido: Counterspell, DSC 114 · EN$/],
   ['dwynen-fdn-217-photo.jpg', /^Lido: Dwynen\W+Gilt\b.* Daen, [A-Z]{3,4} 217 · EN$/],
+  ['dwynen-fdn-217-nosleeve.jpg', /^Lido: Dwynen\W+Gilt\b.* Daen, [A-Z]{3,4} 217 · EN$/],
+  // a bad photo on purpose (a light glare over the card): only the name must come through, and
+  // the app must not hang; the footer is not pinned
+  ['lathril-fdn-242-glare.jpg', /^Lido: Lathril\W+Blade of the [EF]lves\b/],
+  ['lathril-fdn-242-sun.jpg', /^Lido: Lathril\W+Blade of the [EF]lves, [A-Z]{3,4} 242 · EN$/],
 ] as const) {
   test(`reads the name and the collector line of ${file}`, async ({ page }) => {
     test.setTimeout(90_000)

@@ -77,8 +77,8 @@ nenhum rodapé. Decisão do usuário: detecção automática **e** ajuste manual
 - `cleanName` passou a preferir linhas com palavras de ≥3 letras: no WebKit a arte gerava uma
   linha de fragmentos ("Ce NO E oe te od Pp") com mais letras que "Counterspell".
 
-Medição manual com OCR real (Chromium; build de produção; script fora do repo). No e2e ficam
-reta, 6°, 15°, deslocada 4% e o Dwynen, em Chromium e WebKit:
+Medição manual com OCR real (Chromium; build de produção; script fora do repo). As imagens do
+Counterspell saíram do e2e: ele agora usa só fotos reais (ver "Fotos reais no e2e" abaixo).
 
 | Foto | Opção 1 (guia) | Opção 2 (detecção + carta plana) |
 |---|---|---|
@@ -92,4 +92,26 @@ letra a mais), confirmando pelo número e pelo nome no Scryfall.
 
 A câmera ao vivo continua usando o guia (a pessoa enquadra); levar a detecção para ela fica para
 depois do golden set.
+
+## Fotos reais no e2e e rodapé com limiar local (2026-12-16)
+
+O e2e (Chromium e WebKit) lê 4 fotos de celular de cartas FDN em `e2e/assets`:
+
+| Foto | Nome | Rodapé |
+|---|---|---|
+| Dwynen 0217, sleeve laranja, playmat | ✅ | `FON 217 · EN` |
+| Dwynen 0217, sem sleeve, pano escuro | ✅ | `FON/FDN 217 · EN` |
+| Lathril 0242, sleeve, luz do sol | ✅ | `FON 242 · EN` |
+| Lathril 0242, sleeve, reflexo forte | ✅ | **foto ruim de propósito**: o teste só exige o nome |
+
+O rodapé das fotos do Lathril saía "CAO 4" / "APPLE 1": o recorte pega o fim da caixa de texto
+(clara), e o limiar único (Otsu) ficava entre ela e a borda preta, apagando o texto fino do
+rodapé. Agora:
+
+- O rodapé é binarizado com **limiar local** (`binarizeLightText`): cada pixel contra a média da
+  vizinhança, só onde a área em volta é escura; a caixa de texto e o sleeve ficam de fora. Se a
+  leitura não trouxer um rodapé completo (sigla com idioma, ou `n/total` sem sigla), o OCR tenta de
+  novo com o limiar único.
+- O parser (F3) lê só o par "número / SIGLA • IDIOMA" quando ele existe, ignorando dígitos soltos
+  em volta (`PF 4`), e aceita o rodapé das cartas antes de 2015 (ver F3).
 
