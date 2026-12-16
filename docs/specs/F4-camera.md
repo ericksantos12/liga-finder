@@ -10,7 +10,7 @@ Tela de câmera com moldura-guia que captura um frame e entrega recortes da cart
 - Overlay com proporção de carta 63:88; recorte do frame pela moldura → `ImageBitmap`/canvas.
 - Botão "Capturar" (e opcional: captura automática quando imagem estável — pós-MVP).
 - Lanterna se `track.getCapabilities().torch` existir (Android Chrome); esconder caso contrário.
-- **Fallback** `<input type="file" accept="image/*" capture="environment">` quando: permissão negada, sem `mediaDevices`, ou usuário prefere (iOS, autofoco nativo).
+- **Fallback** `<input type="file" accept="image/*">` quando: permissão negada, sem `mediaDevices`, ou usuário prefere (iOS, autofoco nativo). Sem `capture`: com ele o celular abre direto a câmera e não deixa escolher uma foto da galeria; sem ele o sistema oferece câmera **e** galeria (corrigido em 2026-12-16).
 - Estados: pedindo permissão / ativa / negada / sem suporte / erro. Parar tracks ao sair da tela.
 - Saída: `{ full: Blob, collectorRegion: Blob, nameRegion: Blob }` — regiões relativas à moldura (rodapé esquerdo ~ 0–45% largura, 92–100% altura; nome ~ 5–75% largura, 3,5–11% altura — ajustado com o Counterspell DSC 114 em 2026-12-16).
 

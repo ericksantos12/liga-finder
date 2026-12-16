@@ -260,6 +260,15 @@ describe('CameraCapture', () => {
     expect(screen.getByRole('button', { name: 'Usar foto' })).toBeInTheDocument()
   })
 
+  it('lets a photo already taken be chosen, not only a new one', () => {
+    setMedia(undefined)
+    render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    const input = screen.getByLabelText('Foto da carta')
+    expect(input).toHaveAttribute('accept', 'image/*')
+    // `capture` makes the phone open its camera directly, with no gallery to pick from
+    expect(input).not.toHaveAttribute('capture')
+  })
+
   it('keeps the photo option next to the torch', async () => {
     const { stream } = fakeStream(true)
     setMedia(async () => stream)
