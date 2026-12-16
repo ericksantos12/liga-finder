@@ -61,14 +61,15 @@ for (const [file, read] of [
       Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined })
     })
     const requested: string[] = []
-    page.on('request', (r) => requested.push(r.url()))
+    // the whole context, so the OCR worker's own requests are seen too
+    page.context().on('request', (r) => requested.push(r.url()))
     await page.goto('./')
     await page.getByRole('button', { name: 'Escanear carta' }).click()
     await page.getByLabel('Foto da carta').setInputFiles(path.join(assets, file))
     await readAdjustedPhoto(page)
 
     await expect(page.getByRole('status')).toHaveText(read, { timeout: 60_000 })
-    // Worker, core and language data come from our origin, never a CDN.
+    // OCR models, runtime and worker come from our origin, never a CDN.
     const origin = new URL(page.url()).origin
     expect(requested.filter((u) => /^https?:/.test(u) && new URL(u).origin !== origin)).toEqual([])
   })

@@ -34,11 +34,28 @@ function ocrAssets(): Plugin {
   }
 }
 
+/**
+ * Drops two files the OCR packages make Vite emit but nothing loads: the PaddleOCR SDK's own
+ * prebuilt worker (we run ours, src/features/ocr/ocr.worker.ts) and a second copy of the ONNX
+ * Runtime wasm (it is loaded from ocr/ort/, set by wasmPaths). 11 + 28 MB of dead deploy.
+ */
+function dropUnusedOcrFiles(): Plugin {
+  return {
+    name: 'drop-unused-ocr-files',
+    generateBundle(_, bundle) {
+      for (const file of Object.keys(bundle))
+        if (/(^|\/)worker-entry-[\w-]+\.js$|ort-wasm-simd-threaded\.jsep-[\w-]+\.wasm$/.test(file))
+          delete bundle[file]
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // GitHub Pages serves the app under /liga-finder/; deploy.yml sets BASE_PATH.
   base: process.env.BASE_PATH ?? '/',
-  plugins: [react(), ocrAssets()],
+  plugins: [react(), ocrAssets(), dropUnusedOcrFiles()],
+  worker: { format: 'es', plugins: () => [dropUnusedOcrFiles()] },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

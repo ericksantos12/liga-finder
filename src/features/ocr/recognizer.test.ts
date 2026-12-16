@@ -43,6 +43,29 @@ describe('linesOf', () => {
     expect(linesOf(items)).toBe('Lathril, Blade')
   })
 
+  it('reads nothing as an empty text', () => {
+    expect(linesOf([])).toBe('')
+  })
+
+  it('keeps two lines apart when one box reaches into the other', () => {
+    // a tall "R 0242" box that overlaps the top of the "FDN·EN" line below it
+    expect(linesOf([item('FDN·EN', 10, 51, 100, 69), item('R 0242', 10, 30, 80, 62)])).toBe(
+      'R 0242\nFDN·EN',
+    )
+  })
+
+  it('does not let a tall box merge the lines it spans', () => {
+    const items = [
+      item('A', 0, 0, 10, 20),
+      item('B', 0, 30, 10, 50),
+      item('TALL', 50, 0, 60, 100),
+      item('C', 0, 80, 10, 100),
+    ]
+    const lines = linesOf(items).split('\n')
+    expect(lines).toContain('C')
+    expect(lines.indexOf('A')).toBeLessThan(lines.findIndex((l) => l.startsWith('B')))
+  })
+
   it('leaves out pieces read with low confidence (stray marks)', () => {
     expect(linesOf([item('U 0217', 0, 0, 60, 18), item('%', 200, 40, 210, 50, 0.27)])).toBe(
       'U 0217',
@@ -93,6 +116,53 @@ describe('createRecognizer', () => {
     const { recognizeRegions } = createRecognizer({ makeEngine: async () => engine })
     await Promise.all([recognizeRegions(regions), recognizeRegions(regions)])
     expect(log).toEqual(['start first', 'end first', 'start second', 'end second'])
+  })
+
+  it('gives the first load more time than a read', async () => {
+    const slowLoad = () =>
+      new Promise<OcrEngine>((done) => setTimeout(() => done(fakeEngine()), 40))
+    const { recognizeRegions } = createRecognizer({
+      makeEngine: slowLoad,
+      timeoutMs: 20,
+      loadTimeoutMs: 1000,
+    })
+    await expect(recognizeRegions(regions)).resolves.toMatchObject({ nameText: 'N' })
+  })
+
+  it('gives up on a load that never ends and loads again on the next capture', async () => {
+    const make = vi
+      .fn<() => Promise<OcrEngine>>()
+      .mockReturnValueOnce(new Promise<never>(() => {}))
+      .mockResolvedValue(fakeEngine())
+    const { recognizeRegions } = createRecognizer({ makeEngine: make, loadTimeoutMs: 20 })
+    await expect(recognizeRegions(regions)).rejects.toThrow(/timed out/)
+    await expect(recognizeRegions(regions)).resolves.toMatchObject({ nameText: 'N' })
+  })
+
+  it('a late failure of an abandoned load does not drop the engine loaded after it', async () => {
+    let failFirst: (e: Error) => void = () => {}
+    const second = fakeEngine()
+    const make = vi
+      .fn<() => Promise<OcrEngine>>()
+      .mockReturnValueOnce(new Promise<never>((_, reject) => (failFirst = reject)))
+      .mockResolvedValue(second)
+    const { recognizeRegions } = createRecognizer({ makeEngine: make, loadTimeoutMs: 20 })
+    await expect(recognizeRegions(regions)).rejects.toThrow(/timed out/)
+    await recognizeRegions(regions) // loads the second engine
+    failFirst(new Error('late'))
+    await new Promise((done) => setTimeout(done, 0))
+    await recognizeRegions(regions)
+    expect(make).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads an empty text when the engine returns fewer results than regions', async () => {
+    const engine = fakeEngine()
+    engine.predict = vi.fn(async () => [{ items: [item('C', 0, 0, 10, 10)] }])
+    const { recognizeRegions } = createRecognizer({ makeEngine: async () => engine })
+    await expect(recognizeRegions(regions)).resolves.toMatchObject({
+      collectorText: 'C',
+      nameText: '',
+    })
   })
 
   it('drops an engine that hangs and starts a new one on the next capture', async () => {

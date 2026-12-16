@@ -135,19 +135,34 @@ Escolha: **PP-OCRv5 mobile (detecção) + `latin_PP-OCRv5_mobile_rec`**: acerta 
 
 Como funciona:
 
-- `recognizer.ts` cria o PaddleOCR na primeira captura (`import()` sob demanda) e lê os dois recortes
-  numa chamada; `linesOf` remonta os pedaços em linhas (de cima para baixo, da esquerda para a direita)
-  e descarta pedaços com confiança < 0,5 (marcas do sleeve).
+- O OCR roda num **worker próprio** (`src/features/ocr/ocr.worker.ts`), fora da tela principal: a tela
+  não trava durante a leitura e uma leitura travada é interrompida encerrando o worker (o próximo
+  começa com um wasm novo). O worker do próprio SDK não é usado: ele traz ONNX Runtime 1.24 e
+  OpenCV 4.10 embutidos, fora de compasso com o runtime servido.
+- A página decodifica os recortes em pixels (`ImageData`) e os transfere ao worker, que monta o
+  `cv.Mat` para o PaddleOCR (o SDK decodificaria com um canvas do DOM, que o worker não tem; e o
+  `OffscreenCanvas` só existe no Safari 16.4+).
+- `recognizer.ts` cria o worker na primeira captura e lê os dois recortes numa chamada; `linesOf`
+  remonta os pedaços em linhas (dois pedaços são da mesma linha quando o meio de cada um cai na
+  altura do outro; a linha mantém a altura do primeiro pedaço) e descarta pedaços com confiança < 0,5.
+- Tempo limite: carregar os modelos 120 s (a primeira captura baixa e compila tudo), cada leitura 30 s.
 - Modelos: `.tar` oficiais (ONNX) versionados em `models/ocr/` (não estão no npm); o plugin
   `ocr-assets` do Vite copia para `public/ocr/models/` junto com o wasm do ONNX Runtime
-  (`ort-wasm-simd-threaded.jsep.wasm`, 29,5 MB / ~7 MB gzip). Nada vem de CDN.
+  (`ort-wasm-simd-threaded.jsep.wasm`, 28 MB / ~7 MB gzip). Nada vem de CDN (o e2e verifica,
+  incluindo as requisições do worker). O plugin `drop-unused-ocr-files` tira do build o worker
+  pré-montado do SDK e uma segunda cópia do wasm, que ninguém carrega.
 - ONNX Runtime em WebAssembly com **1 thread**: threads exigem os cabeçalhos COOP/COEP, que o GitHub
   Pages não envia.
-- O SDK traz o OpenCV.js 4.10; um `pnpm.overrides` usa o 5.0 que a detecção da carta já carrega,
-  para haver uma cópia só.
-- Tempo limite por captura: 60 s (a primeira baixa e compila os modelos no celular).
+- O SDK pede OpenCV.js ^4.10; um `pnpm.overrides` usa o 5.0 da detecção da carta (uma versão só).
 - O parser (F3) ganhou: sigla e idioma colados sem separador (`FDNENIOHANNES` → `FDN • EN`).
 - `snapSetCode` (F3) continua como rede de segurança para siglas lidas erradas.
+
+Pendências:
+
+- **OpenCV baixado duas vezes no modo foto**: a detecção da carta roda na página e o OCR no worker,
+  cada um com seu OpenCV (~4 MB gzip cada, só na primeira vez). Próximo passo: rodar a detecção no
+  mesmo worker (também tira a detecção da tela principal) e começar a carregar o OCR quando a câmera
+  abre.
 
 A medir no celular: tempo da primeira leitura (download ~20 MB com gzip + compilação) e das seguintes.
 

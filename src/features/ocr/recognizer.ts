@@ -1,3 +1,5 @@
+import type { WorkerRequest, WorkerResponse } from './ocr.worker'
+
 /** One piece of text PaddleOCR found: its outline (4 corners), the text and its confidence. */
 export type OcrItem = { poly: number[][]; text: string; score: number }
 
@@ -19,26 +21,27 @@ const left = (i: OcrItem) => Math.min(...i.poly.map((p) => p[0]!))
 
 /**
  * PaddleOCR returns pieces of lines in no set order: put them back into lines, top to bottom and
- * left to right, so the footer reads "R 0242 / FDN·EN CAROLINE GARIBA" as printed. A piece joins a
- * line when its middle lies within that line's height.
+ * left to right, so the footer reads "R 0242 / FDN·EN CAROLINE GARIBA" as printed. Two pieces share
+ * a line when each one's middle lies within the other's height; a line keeps the height of its
+ * first piece, so one tall box cannot pull the lines it spans together.
  */
 export function linesOf(items: OcrItem[]): string {
-  const lines: { top: number; bottom: number; items: OcrItem[] }[] = []
+  const middle = (i: OcrItem) => (top(i) + bottom(i)) / 2
+  const within = (y: number, i: OcrItem) => y >= top(i) && y <= bottom(i)
+  const lines: OcrItem[][] = []
   const byMiddle = items
     .filter((i) => i.score >= MIN_SCORE && i.text.trim())
-    .sort((a, b) => top(a) + bottom(a) - (top(b) + bottom(b)))
+    .sort((a, b) => middle(a) - middle(b))
   for (const item of byMiddle) {
-    const middle = (top(item) + bottom(item)) / 2
-    const line = lines.find((l) => middle >= l.top && middle <= l.bottom)
-    if (line) {
-      line.items.push(item)
-      line.top = Math.min(line.top, top(item))
-      line.bottom = Math.max(line.bottom, bottom(item))
-    } else lines.push({ top: top(item), bottom: bottom(item), items: [item] })
+    const line = lines.find(
+      ([first]) => within(middle(item), first!) && within(middle(first!), item),
+    )
+    if (line) line.push(item)
+    else lines.push([item])
   }
   return lines
     .map((l) =>
-      l.items
+      l
         .sort((a, b) => left(a) - left(b))
         .map((i) => i.text.trim())
         .join(' '),
@@ -46,55 +49,121 @@ export function linesOf(items: OcrItem[]): string {
     .join('\n')
 }
 
-/**
- * PP-OCRv5 mobile detection + the Latin recognition model (accents for Portuguese names), on ONNX
- * Runtime in WebAssembly. Models and runtime are served from our own origin (see vite.config.ts).
- * Single-threaded: threads need COOP/COEP headers, which GitHub Pages cannot send.
- */
-async function makePaddleEngine(): Promise<OcrEngine> {
-  const { PaddleOCR } = await import('@paddleocr/paddleocr-js')
-  const base = new URL(`${import.meta.env.BASE_URL}ocr/`, location.href).href
-  const model = (name: string) => ({ url: `${base}models/${name}.tar` })
-  const ocr = await PaddleOCR.create({
-    textDetectionModelName: 'PP-OCRv5_mobile_det',
-    textDetectionModelAsset: model('PP-OCRv5_mobile_det'),
-    textRecognitionModelName: 'latin_PP-OCRv5_mobile_rec',
-    textRecognitionModelAsset: model('latin_PP-OCRv5_mobile_rec'),
-    ortOptions: { backend: 'wasm', wasmPaths: `${base}ort/`, numThreads: 1 },
+// The crop's pixels, decoded here: workers lack a canvas on older Safari (OffscreenCanvas 16.4+).
+async function pixelsOf(blob: Blob): Promise<ImageData> {
+  const bitmap = await createImageBitmap(blob)
+  const canvas = document.createElement('canvas')
+  canvas.width = bitmap.width
+  canvas.height = bitmap.height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+type Pending = { resolve: (r: { items: OcrItem[] }[]) => void; reject: (e: Error) => void }
+
+/** PaddleOCR in a worker (ocr.worker.ts): the page stays responsive and a stuck read can be killed. */
+function makeWorkerEngine(): Promise<OcrEngine> {
+  const worker = new Worker(new URL('./ocr.worker.ts', import.meta.url), { type: 'module' })
+  const pending = new Map<number, Pending>()
+  let nextId = 0
+  const failAll = (e: Error) => {
+    for (const p of pending.values()) p.reject(e)
+    pending.clear()
+  }
+  const engine: OcrEngine = {
+    predict: (images) =>
+      new Promise((resolve, reject) => {
+        const id = nextId++
+        pending.set(id, { resolve, reject })
+        Promise.all(images.map(pixelsOf)).then(
+          (pixels) =>
+            worker.postMessage({ id, images: pixels } satisfies WorkerRequest, {
+              transfer: pixels.map((p) => p.data.buffer),
+            }),
+          (e: unknown) => {
+            pending.delete(id)
+            reject(e instanceof Error ? e : new Error(String(e)))
+          },
+        )
+      }),
+    dispose: async () => {
+      worker.terminate()
+      failAll(new Error('OCR stopped'))
+    },
+  }
+  return new Promise((resolve, reject) => {
+    worker.onerror = (e) => {
+      const error = new Error(`OCR worker failed: ${e.message}`)
+      failAll(error)
+      reject(error)
+    }
+    worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
+      if ('ready' in data) {
+        if (data.ready) resolve(engine)
+        else {
+          worker.terminate()
+          reject(new Error(data.error))
+        }
+        return
+      }
+      const p = pending.get(data.id)
+      pending.delete(data.id)
+      if ('error' in data) p?.reject(new Error(data.error))
+      else p?.resolve(data.results)
+    }
   })
-  await ocr.initialize()
-  return ocr
 }
 
 type Deps = {
   makeEngine?: () => Promise<OcrEngine>
   now?: () => number
   timeoutMs?: number
+  loadTimeoutMs?: number
 }
 
 class OcrTimeout extends Error {}
 
+async function within<T>(job: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new OcrTimeout('OCR timed out')), ms)
+  })
+  try {
+    return await Promise.race([job, timeout])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export function createRecognizer({
-  makeEngine = makePaddleEngine,
+  makeEngine = makeWorkerEngine,
   now = () => performance.now(),
-  // accuracy over speed: the first capture also downloads and compiles the models on a phone
-  timeoutMs = 60_000,
+  timeoutMs = 30_000,
+  // the first capture downloads (~20 MB with gzip) and compiles the models: allow a slow phone
+  loadTimeoutMs = 120_000,
 }: Deps = {}) {
   let engine: Promise<OcrEngine> | null = null
   let queue: Promise<unknown> = Promise.resolve()
 
   function getEngine() {
-    engine ??= makeEngine().catch((e: unknown) => {
-      engine = null // a failed start (offline) is retried on the next capture
-      throw e
-    })
+    if (!engine) {
+      const loading: Promise<OcrEngine> = makeEngine().catch((e: unknown) => {
+        // a failed start (offline) is retried on the next capture; a load abandoned earlier must
+        // not drop the engine that replaced it
+        if (engine === loading) engine = null
+        throw e
+      })
+      engine = loading
+    }
     return engine
   }
 
   async function run({ collectorRegion, nameRegion }: Regions): Promise<OcrResult> {
     const start = now()
-    const e = await getEngine()
-    const [collector, name] = await e.predict([collectorRegion, nameRegion])
+    const e = await within(getEngine(), loadTimeoutMs)
+    const [collector, name] = await within(e.predict([collectorRegion, nameRegion]), timeoutMs)
     const collectorText = linesOf(collector?.items ?? [])
     const nameText = linesOf(name?.items ?? [])
     const ms = Math.round(now() - start)
@@ -102,22 +171,16 @@ export function createRecognizer({
     return { collectorText, nameText, ms }
   }
 
-  // An engine that crashes after start (wasm abort, out of memory on iOS) never settles its
-  // promises; time the job out and drop the engine so the next capture starts a fresh one.
+  // An engine that hangs or crashes (wasm abort, out of memory on iOS) is stopped and dropped, so
+  // the next capture starts a fresh worker with a fresh wasm.
   async function guarded(regions: Regions): Promise<OcrResult> {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new OcrTimeout('OCR timed out')), timeoutMs)
-    })
     try {
-      return await Promise.race([run(regions), timeout])
+      return await run(regions)
     } catch (e) {
       const dead = engine
       engine = null
       dead?.then((d) => d.dispose()).catch(() => {})
       throw e
-    } finally {
-      clearTimeout(timer)
     }
   }
 

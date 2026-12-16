@@ -74,16 +74,30 @@ export function parseCollectorLine(ocrText: string): CollectorInfo | null {
   const read = parseCleaned(text, false) ?? parseCleaned(text.toUpperCase(), true)
   if (read?.lang) return read
   // No "SET • LANG" found: the separator may have been lost, gluing set, language and artist.
-  const unglued = text.replace(GLUED_RE, '$1 • $2 ')
-  const split = unglued === text ? null : parseCleaned(unglued, true)
+  const split = parseCleaned(unglue(text), true)
   return split?.lang ? split : read
 }
 
 // "FDNENIOHANNES": a 3–4 character set code glued to a language code (and maybe the artist).
 const GLUED_RE = new RegExp(
-  `(?<![A-Za-z0-9])([A-Z0-9]{3,4})(${[...LANGS].join('|')})(?=[A-Z]*(?![A-Za-z0-9]))`,
-  'g',
+  `^(\\s*[A-Z0-9]{3,4})(${[...LANGS].join('|')})(?=[A-Z]*(?![A-Za-z0-9]))`,
 )
+const NUMBER_LINE_RE = /(?<![A-Z0-9])\d{3,4}(?![A-Z0-9])/
+
+// Splits a glued set and language only at the start of the line right under the number line, where
+// the footer prints them: elsewhere "TOKEN" or "GREEN" are words, not "TOK • EN".
+function unglue(text: string): string {
+  const lines = text.toUpperCase().split('\n')
+  return lines
+    .map((line, i) => {
+      const above = lines
+        .slice(0, i)
+        .reverse()
+        .find((l) => l.trim())
+      return above && NUMBER_LINE_RE.test(above) ? line.replace(GLUED_RE, '$1 • $2 ') : line
+    })
+    .join('\n')
+}
 
 // The footer is the number line over "SET • LANG": when that pair is there, read only it, so stray
 // digits OCR picks up around the footer (art, text box, sleeve) are not taken for the number.

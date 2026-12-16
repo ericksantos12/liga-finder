@@ -18,7 +18,8 @@
     "e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "gen:set-codes": "node scripts/gen-set-codes.mjs"
   },
   "dependencies": {
     "@paddleocr/paddleocr-js": "0.4.2",

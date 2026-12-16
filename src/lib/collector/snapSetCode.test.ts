@@ -1,31 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { LIGA_EDITION_IDS } from '../ligamagic/edition-ids'
+import { SET_CODES } from './set-codes'
 import { snapSetCode } from './snapSetCode'
-
-const known = new Set(Object.keys(LIGA_EDITION_IDS))
 
 describe('snapSetCode', () => {
   it.each([
     // real phone reads of Foundations (FDN): D read as O, and an extra letter
     ['fon', 'fdn'],
     ['foun', 'fdn'],
-    // a known code stays as it is
-    ['fdn', 'fdn'],
-    ['mh3', 'mh3'],
   ])('%s → %s', (read, set) => {
-    expect(snapSetCode(read, known)?.set).toBe(set)
+    expect(snapSetCode(read, SET_CODES)).toEqual({ set, corrected: true })
   })
 
-  it('says when the code was changed', () => {
-    expect(snapSetCode('fon', known)).toEqual({ set: 'fdn', corrected: true })
-    expect(snapSetCode('fdn', known)).toEqual({ set: 'fdn', corrected: false })
-  })
+  it.each(['fdn', 'mh3', 'mom', 'sir', 'h1r', 'sld', 'j25'])(
+    'keeps %s, a real set code',
+    (code) => {
+      expect(snapSetCode(code, SET_CODES)).toEqual({ set: code, corrected: false })
+    },
+  )
 
-  it('keeps the read when no code is close', () => {
-    expect(snapSetCode('xqzw', known)).toBeNull()
-  })
+  it.each(['man', 'gar', 'ion', 'out', 'bar', 'qqq', 'xqzw'])(
+    'does not guess a set for %s (a plain letter swap, or nothing close)',
+    (read) => {
+      expect(snapSetCode(read, SET_CODES)).toBeNull()
+    },
+  )
 
-  it('keeps the read when two codes are equally close', () => {
+  it('keeps the read when two codes are about as close', () => {
     // "aoc" is one lookalike swap from both "adc" (O→D) and "aqc" (O→Q)
     expect(snapSetCode('aoc', new Set(['adc', 'aqc']))).toBeNull()
   })
