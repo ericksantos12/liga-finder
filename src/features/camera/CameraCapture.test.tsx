@@ -51,6 +51,21 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// jsdom has no canvas: a 2D context that hands back blank pixels is enough here
+function fakeCanvas() {
+  const pixels = (w: number, h: number) => ({
+    width: w,
+    height: h,
+    data: new Uint8ClampedArray(w * h * 4),
+  })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    drawImage: vi.fn(),
+    putImageData: vi.fn(),
+    getImageData: (_x: number, _y: number, w: number, h: number) => pixels(w, h),
+    createImageData: pixels,
+  } as unknown as CanvasRenderingContext2D)
+}
+
 const noop = () => {}
 
 describe('CameraCapture', () => {
@@ -131,20 +146,28 @@ describe('CameraCapture', () => {
     await waitFor(() => expect(track.stop).toHaveBeenCalled())
   })
 
+  it('turns the camera off while a photo is adjusted and back on after "Voltar"', async () => {
+    const first = fakeStream()
+    const second = fakeStream()
+    setMedia(vi.fn().mockResolvedValueOnce(first.stream).mockResolvedValueOnce(second.stream))
+    fakeCanvas()
+    const { container } = render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    await screen.findByRole('button', { name: 'Capturar' })
+    const file = new File(['x'], 'card.jpg', { type: 'image/jpeg' })
+    fireEvent.change(screen.getByLabelText('Foto da carta'), { target: { files: [file] } })
+
+    await screen.findByRole('button', { name: 'Ler carta' })
+    expect(first.track.stop).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+
+    await screen.findByRole('button', { name: 'Capturar' })
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2)
+    expect(container.querySelector('video')!.srcObject).toBe(second.stream)
+  })
+
   it('lets the corners of an uploaded photo be checked, then crops the flattened card', async () => {
     setMedia(undefined)
-    // jsdom has no canvas: a 2D context that hands back blank pixels is enough here
-    const pixels = (w: number, h: number) => ({
-      width: w,
-      height: h,
-      data: new Uint8ClampedArray(w * h * 4),
-    })
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-      drawImage: vi.fn(),
-      putImageData: vi.fn(),
-      getImageData: (_x: number, _y: number, w: number, h: number) => pixels(w, h),
-      createImageData: pixels,
-    } as unknown as CanvasRenderingContext2D)
+    fakeCanvas()
     const onCapture = vi.fn()
     render(<CameraCapture onCapture={onCapture} onCancel={noop} />)
     const file = new File(['x'], 'card.jpg', { type: 'image/jpeg' })

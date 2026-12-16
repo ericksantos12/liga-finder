@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardSize, orderCorners, quadToCard, warpCard, type Quad } from './warp'
+import { cardSize, isUsableQuad, orderCorners, quadToCard, warpCard, type Quad } from './warp'
 
 const square: Quad = [
   { x: 0, y: 0 },
@@ -37,12 +37,29 @@ describe('quadToCard', () => {
 })
 
 describe('orderCorners', () => {
-  it('returns top-left, top-right, bottom-right, bottom-left whatever the input order', () => {
-    const tl = { x: 12, y: 10 }
-    const tr = { x: 98, y: 14 }
-    const br = { x: 102, y: 130 }
-    const bl = { x: 8, y: 126 }
-    expect(orderCorners([br, tl, bl, tr])).toEqual([tl, tr, br, bl])
+  const tl = { x: 12, y: 10 }
+  const tr = { x: 98, y: 14 }
+  const br = { x: 102, y: 130 }
+  const bl = { x: 8, y: 126 }
+
+  it('turns an outline in any start and direction into top-left, top-right, bottom-right, bottom-left', () => {
+    expect(orderCorners([br, bl, tl, tr])).toEqual([tl, tr, br, bl]) // clockwise from bottom-right
+    expect(orderCorners([bl, br, tr, tl])).toEqual([tl, tr, br, bl]) // counter-clockwise
+  })
+
+  it('never repeats a corner for a card in perspective turned 40°', () => {
+    // trapezoid (top edge half the bottom) rotated 40° about (0, 0), listed clockwise
+    const rot = (x: number, y: number) => {
+      const c = Math.cos((40 * Math.PI) / 180)
+      const s = Math.sin((40 * Math.PI) / 180)
+      return { x: x * c - y * s + 500, y: x * s + y * c + 500 }
+    }
+    const outline = [rot(-50, -140), rot(50, -140), rot(100, 140), rot(-100, 140)]
+    const quad = orderCorners(outline)
+    expect(new Set(quad).size).toBe(4)
+    // still the same outline, clockwise, starting where x + y is smallest
+    const start = outline.indexOf(quad[0])
+    expect(quad).toEqual([0, 1, 2, 3].map((k) => outline[(start + k) % 4]))
   })
 })
 
@@ -86,6 +103,33 @@ describe('warpCard', () => {
     )
     expect(px(image, 0, 0)).toBe(0)
   })
+})
+
+describe('isUsableQuad', () => {
+  const square: Quad = [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 100, y: 100 },
+    { x: 0, y: 100 },
+  ]
+  it('accepts a card outline', () => expect(isUsableQuad(square, 1000)).toBe(true))
+  it('rejects corners that cross over (top-right dragged past top-left)', () => {
+    expect(isUsableQuad([square[1], square[0], square[2], square[3]], 1000)).toBe(false)
+  })
+  it('rejects three corners on a line', () => {
+    expect(
+      isUsableQuad(
+        [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+          { x: 100, y: 100 },
+          { x: 100, y: 50 },
+        ],
+        1000,
+      ),
+    ).toBe(false)
+  })
+  it('rejects a tiny outline', () => expect(isUsableQuad(square, 20_000)).toBe(false))
 })
 
 describe('cardSize', () => {

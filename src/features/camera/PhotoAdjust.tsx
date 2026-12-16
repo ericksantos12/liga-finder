@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import { guideRect } from './crop'
 import { detectCard } from './detectCard'
-import type { Point, Quad } from './warp'
+import { isUsableQuad, type Point, type Quad } from './warp'
 
 type Detect = (photo: ImageData) => Promise<Quad | null>
 type Props = {
@@ -50,6 +57,11 @@ export function PhotoAdjust({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const dragging = useRef<number | null>(null)
+  const statusRef = useRef<HTMLParagraphElement>(null)
+  // a card covers far more than 2% of a photo; less, or crossed corners, cannot be read
+  const usable = isUsableQuad(corners, photo.width * photo.height * 0.02)
+
+  useEffect(() => statusRef.current?.focus(), []) // the "Usar foto" button that had focus is gone
 
   useEffect(() => {
     canvasRef.current?.getContext('2d')?.putImageData(photo, 0, 0)
@@ -101,16 +113,15 @@ export function PhotoAdjust({
   return (
     <>
       <div className="camera-stage adjust-stage">
-        <p className="camera-hint" role="status">
-          {STATUS[search]}
+        <p ref={statusRef} className="camera-hint" role="status" tabIndex={-1}>
+          {usable
+            ? STATUS[search]
+            : 'Os cantos se cruzaram. Arraste cada um para o seu canto da carta.'}
         </p>
         <div
           ref={boxRef}
           className="adjust-photo"
-          style={{
-            aspectRatio: `${photo.width} / ${photo.height}`,
-            width: `min(100cqw, calc(100cqh * ${photo.width / photo.height}))`,
-          }}
+          style={{ '--ratio': photo.width / photo.height } as CSSProperties}
         >
           <canvas
             ref={canvasRef}
@@ -146,14 +157,14 @@ export function PhotoAdjust({
         </div>
       </div>
       <div className="camera-bar">
-        <button type="button" className="btn-secondary" onClick={onBack}>
+        <button type="button" className="btn-secondary" onClick={onBack} disabled={busy}>
           Voltar
         </button>
         <button
           type="button"
           className="camera-shutter"
           onClick={() => onConfirm(corners)}
-          disabled={busy}
+          disabled={busy || !usable}
         >
           Ler carta
         </button>

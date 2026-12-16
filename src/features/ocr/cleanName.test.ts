@@ -17,6 +17,7 @@ describe('cleanName', () => {
     ['leading +2 stays', '[ +2 Mace |', '+2 Mace'],
     ['art fragments lose to a real word', '[ Counterspell |\nCe NO E oe te od Pp', 'Counterspell'],
     ['short words still count when the line has a long one', 'Ox of Agonas\nx', 'Ox of Agonas'],
+    ['an apostrophe keeps a word whole', "| Na'ar Isle |\nNa ar Is le", "Na'ar Isle"],
     [
       'closing quote and parenthesis stay',
       '| Kongming, "Sleeping Dragon" |',

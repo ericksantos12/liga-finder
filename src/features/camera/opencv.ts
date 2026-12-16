@@ -1,15 +1,8 @@
-// Its own module so callers can `import()` it: the OpenCV.js object has a `then`, and awaiting a
-// module namespace that exposes it throws. Here it is only reached through `ready()`.
+// Its own module so callers reach OpenCV through `import('./opencv')`: the package's default
+// export is a Promise (the wasm runtime starting up), and a module namespace must never expose it.
 import cvModule from '@techstark/opencv-js'
 
-export type CV = typeof cvModule
+export type CV = Awaited<typeof cvModule>
 
 /** Resolves once the OpenCV.js runtime (wasm) is initialised. */
-export async function ready(): Promise<CV> {
-  const cv = cvModule as CV | Promise<CV>
-  if (cv instanceof Promise) return await cv
-  if ((cv as { Mat?: unknown }).Mat) return cv
-  return await new Promise<CV>((resolve) => {
-    ;(cv as { onRuntimeInitialized?: () => void }).onRuntimeInitialized = () => resolve(cv)
-  })
-}
+export const ready = async (): Promise<CV> => await cvModule

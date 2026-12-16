@@ -47,8 +47,11 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
 
   useEffect(() => sectionRef.current?.focus(), [])
 
+  const photoOpen = photo !== null
+
+  // The camera is off while a photo is being adjusted (battery, camera light) and back on after.
   useEffect(() => {
-    if (!hasCamera()) return
+    if (!hasCamera() || photoOpen) return
     let stream: MediaStream | null = null
     let closed = false
     navigator.mediaDevices.getUserMedia(CONSTRAINTS).then(
@@ -75,7 +78,7 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
       stream?.getTracks().forEach((t) => t.stop())
       trackRef.current = null
     }
-  }, [attempt])
+  }, [attempt, photoOpen])
 
   // Play once visible: WebKit refuses to start inline video while it is hidden.
   useEffect(() => {
@@ -169,7 +172,11 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
           photo={photo}
           busy={busy}
           onConfirm={readAdjusted}
-          onBack={() => setPhoto(null)}
+          onBack={() => {
+            setPhoto(null)
+            // the video element is new: wait for the stream again before offering "Capturar"
+            if (hasCamera()) setStatus('requesting')
+          }}
         />
       ) : (
         <>

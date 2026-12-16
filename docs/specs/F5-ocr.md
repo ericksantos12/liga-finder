@@ -77,7 +77,8 @@ nenhum rodapé. Decisão do usuário: detecção automática **e** ajuste manual
 - `cleanName` passou a preferir linhas com palavras de ≥3 letras: no WebKit a arte gerava uma
   linha de fragmentos ("Ce NO E oe te od Pp") com mais letras que "Counterspell".
 
-Medição com OCR real (Chromium; build de produção):
+Medição manual com OCR real (Chromium; build de produção; script fora do repo). No e2e ficam
+reta, 6°, 15°, deslocada 4% e o Dwynen, em Chromium e WebKit:
 
 | Foto | Opção 1 (guia) | Opção 2 (detecção + carta plana) |
 |---|---|---|

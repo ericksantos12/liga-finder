@@ -174,10 +174,14 @@
 .adjust-stage {
   display: grid;
   place-items: center;
+  padding: 22px; /* half a corner handle: a corner on the photo edge stays fully tappable */
 }
 
 .adjust-photo {
   position: relative;
+  aspect-ratio: var(--ratio);
+  width: 100%; /* fallback without container queries (iOS ≤ 15) */
+  width: min(100cqw, calc(100cqh * var(--ratio)));
   touch-action: none; /* dragging a handle must not scroll or zoom the page */
 }
 

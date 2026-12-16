@@ -80,11 +80,22 @@ function loadOpenCv(): Promise<CV> {
   return opencv
 }
 
-/** The card's corners on a photo, or null when not found or OpenCV failed to load. */
+const TIMEOUT_MS = 10_000
+
+/**
+ * The card's corners on a photo, or null when not found, when OpenCV failed to load, or after
+ * 10 s: the person can always place the corners by hand.
+ * shortcut: OpenCV parses, compiles and runs on the main thread (a few seconds on a mid-range
+ * phone the first time); move it to a Web Worker if the golden set shows the UI freezing.
+ */
 export async function detectCard(photo: Pixels): Promise<Quad | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), TIMEOUT_MS)))
   try {
-    return findCardQuad(await loadOpenCv(), photo)
+    return await Promise.race([loadOpenCv().then((cv) => findCardQuad(cv, photo)), late])
   } catch {
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }

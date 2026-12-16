@@ -33,13 +33,33 @@ export function quadToCard([p0, p1, p2, p3]: Quad) {
   }
 }
 
-/** Puts four corners in card order: top-left, top-right, bottom-right, bottom-left. */
-export function orderCorners(points: Point[]): Quad {
-  const by = (f: (p: Point) => number, max: boolean) =>
-    points.reduce((best, p) => ((max ? f(p) > f(best) : f(p) < f(best)) ? p : best))
-  const sum = (p: Point) => p.x + p.y
-  const diff = (p: Point) => p.x - p.y
-  return [by(sum, false), by(diff, true), by(sum, true), by(diff, false)]
+// Shoelace area; positive when the points go clockwise on screen (y grows downwards).
+const signedArea = (q: Point[]) =>
+  q.reduce((s, p, i) => {
+    const n = q[(i + 1) % q.length]!
+    return s + p.x * n.y - n.x * p.y
+  }, 0) / 2
+
+/**
+ * Card order (top-left, top-right, bottom-right, bottom-left) for four corners given in outline
+ * order, as a contour lists them. Keeping the outline order means no corner can be picked twice,
+ * whatever the rotation or perspective.
+ */
+export function orderCorners(outline: Point[]): Quad {
+  const cw = signedArea(outline) < 0 ? [...outline].reverse() : [...outline]
+  const first = cw.reduce((best, p, i) => (p.x + p.y < cw[best]!.x + cw[best]!.y ? i : best), 0)
+  return [0, 1, 2, 3].map((k) => cw[(first + k) % 4]!) as Quad
+}
+
+/** False for corners that cross over, lie on a line or enclose almost nothing: no card to warp. */
+export function isUsableQuad(q: Quad, minArea: number): boolean {
+  const turns = q.map((p, i) => {
+    const a = q[(i + 1) % 4]!
+    const b = q[(i + 2) % 4]!
+    return (a.x - p.x) * (b.y - a.y) - (a.y - p.y) * (b.x - a.x)
+  })
+  const convex = turns.every((t) => t > 0) || turns.every((t) => t < 0)
+  return convex && Math.abs(signedArea(q)) >= minArea
 }
 
 /**
@@ -70,7 +90,8 @@ export function warpCard(
       const sy = p.y - 0.5
       const o = (y * out.width + x) * 4
       data[o + 3] = 255
-      if (sx < 0 || sy < 0 || sx > pw - 1 || sy > ph - 1) continue // outside the photo: black
+      // outside the photo, or a degenerate quad (NaN): black
+      if (!(sx >= 0 && sy >= 0 && sx <= pw - 1 && sy <= ph - 1)) continue
       // bilinear sample: the OCR upscales this image, nearest neighbour would leave jagged text
       const x0 = Math.floor(sx)
       const y0 = Math.floor(sy)

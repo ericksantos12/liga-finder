@@ -1,7 +1,8 @@
 const letters = (s: string) => (s.match(/\p{L}/gu) ?? []).length
 // Art read as text comes out as 1–2 letter fragments ("Ce NO oe te"); a card name has a longer word.
+// Apostrophes join a word: "Na'ar" is one word, not two short ones.
 const wordLetters = (s: string) =>
-  s.split(/[^\p{L}\p{M}]+/u).reduce((n, w) => n + (letters(w) >= 3 ? letters(w) : 0), 0)
+  s.split(/[^\p{L}\p{M}'’]+/u).reduce((n, w) => n + (letters(w) >= 3 ? letters(w) : 0), 0)
 const score = (s: string) => wordLetters(s) * 1000 + letters(s)
 
 // A closing ")" or '"' is part of the name only when it closes something; else it is a border.
