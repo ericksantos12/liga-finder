@@ -36,19 +36,21 @@ Coleção/exportação, scan em lote, histórico, login, pHash/offline completo,
 
 ## Ordem incremental (cada spec = 1 PR pequeno, CI verde)
 
-| # | Spec | Depende de | Entregável visível |
-|---|---|---|---|
-| F0 | [Bootstrap + CI](F0-bootstrap-ci.md) | — | App "hello" no Pages, CI verde |
-| F1 | [Link LigaMagic](F1-ligamagic-link.md) | F0 | função pura + tabela de siglas |
-| F2 | [Cliente Scryfall](F2-scryfall-client.md) | F0 | busca manual por nome funcionando |
-| F3 | [Parser do rodapé](F3-collector-parser.md) | F0 | função pura |
-| F7 | [Seletor de edição + resultado](F7-edition-picker.md) | F1, F2 | **MVP manual**: digita nome → escolhe edição → LigaMagic |
-| F4 | [Câmera](F4-camera.md) | F0 | preview + captura recortada |
-| F5 | [OCR](F5-ocr.md) | F4 | texto do rodapé/nome a partir da foto |
-| F6 | [Orquestrador de reconhecimento](F6-recognition.md) | F2, F3, F5, F7 | **MVP completo**: foto → LigaMagic |
-| F8 | [PWA instalável](F8-pwa.md) | F6 | instalar na tela inicial, cache |
+| # | Spec | Depende de | Entregável visível | Andamento (2026-12-16) |
+|---|---|---|---|---|
+| F0 | [Bootstrap + CI](F0-bootstrap-ci.md) | — | App "hello" no Pages, CI verde | ✅ |
+| F1 | [Link LigaMagic](F1-ligamagic-link.md) | F0 | função pura + tabela de siglas | ✅ |
+| F2 | [Cliente Scryfall](F2-scryfall-client.md) | F0 | busca manual por nome funcionando | ✅ |
+| F3 | [Parser do rodapé](F3-collector-parser.md) | F0 | função pura | ✅ (também rodapé antes de 2015: só número) |
+| F7 | [Seletor de edição + resultado](F7-edition-picker.md) | F1, F2 | **MVP manual**: digita nome → escolhe edição → LigaMagic | ✅ |
+| F4 | [Câmera](F4-camera.md) | F0 | preview + captura recortada | ✅ falta teste em celular real |
+| F5 | [OCR](F5-ocr.md) | F4 | texto do rodapé/nome a partir da foto | 🟡 implementado; falta golden set (≥30 fotos) e tempo no celular |
+| F6 | [Orquestrador de reconhecimento](F6-recognition.md) | F2, F3, F5, F7 | **MVP completo**: foto → LigaMagic | ⏭️ próximo |
+| F8 | [PWA instalável](F8-pwa.md) | F6 | instalar na tela inicial, cache | — |
 
 F1/F2/F3 são independentes e podem ser feitos em paralelo. F7 antes da câmera dá um produto utilizável cedo (busca manual).
+
+O golden set da F5 (fotos reais do usuário) pode correr em paralelo à F6: a F6 testa com deps fake e não depende da acurácia final do OCR.
 
 ## Estratégia de testes e CI/CD
 
@@ -60,7 +62,7 @@ Ver [TESTING-AND-CI.md](TESTING-AND-CI.md).
 |---|---|
 | URL `&ed=` do LigaMagic não seleciona edição como esperado | Validar manualmente antes de F1 (tarefa F1.0); fallback para `view=cards/search` |
 | Siglas LigaMagic ≠ Scryfall (`5e` vs `5ed`) | Resolvido em F1: tabela gerada sigla Scryfall → `edid` do LigaMagic; fora dela, abre a carta sem edição |
-| OCR do rodapé ruim no celular real | Golden set de fotos reais (F5) com meta mensurável; fallback nome + seletor |
+| OCR do rodapé ruim no celular real | Golden set de fotos reais (F5) com meta mensurável; fallback nome + seletor. Nas fotos reais a sigla sai com erros (FDN → FON/FOUN): F6 casa sigla com tolerância e confirma por número + nome |
 | Safari iOS sem controle de foco/torch | Fallback `<input capture>` (F4) |
 | Rate limit Scryfall (~2 req/s em search) | Fila + cache em F2 |
 | Mudanças no site LigaMagic | Só deep links, zero scraping |
