@@ -21,12 +21,12 @@ listPrints(oracleId: string): Promise<Card[]>   // search?q=oracleid:<id>&unique
 - Busca por nome PT: se fuzzy falhar, tentar `search?q=!"<nome>" lang:pt&include_multilingual=true` e devolver a versão EN correspondente.
 
 ## Critérios de aceite (Vitest + MSW, sem rede)
-- [ ] `getCardBySetNumber('mom','123')` monta `/cards/mom/123` e mapeia o JSON fixture.
-- [ ] 404 → `null`.
-- [ ] 429 duas vezes, depois 200 → resolve após retentativas (fake timers).
-- [ ] Duas chamadas simultâneas respeitam intervalo ≥100 ms (fake timers).
-- [ ] Mesma URL chamada 2x → 1 request (cache).
-- [ ] `listPrints` ordena por data e pagina (`has_more`).
-- [ ] Nome PT ("Raio") resolve para "Lightning Bolt".
-- [ ] Fixtures JSON reais salvas em `src/test/fixtures/scryfall/` (capturadas uma vez, versionadas).
+- [x] `getCardBySetNumber('mom','123')` monta `/cards/mom/123` e mapeia o JSON fixture.
+- [x] 404 → `null`.
+- [x] 429 duas vezes, depois 200 → resolve após retentativas (fake timers).
+- [x] Duas chamadas simultâneas respeitam intervalo ≥100 ms (fake timers).
+- [x] Mesma URL chamada 2x → 1 request (cache).
+- [x] `listPrints` ordena por data e pagina (`has_more`).
+- [x] Nome PT ("Raio") resolve para "Lightning Bolt".
+- [x] Fixtures JSON reais salvas em `src/test/fixtures/scryfall/` (capturadas uma vez, versionadas).
 - [x] Teste de contrato opcional `pnpm test:contract` (rede real, roda só no cron semanal do CI).

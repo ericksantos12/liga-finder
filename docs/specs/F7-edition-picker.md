@@ -1,6 +1,6 @@
 # F7 — Busca manual, seletor de edição e tela de resultado
 
-**Status:** aprovado · a implementar · **Depende de:** F1, F2
+**Status:** implementado · **Depende de:** F1, F2
 
 ## Antes de implementar (design com Impeccable)
 Primeira tela real do app: o design é definido aqui, antes do código.
@@ -16,7 +16,7 @@ Primeiro produto utilizável (sem câmera): digitar nome → escolher edição �
 - **Direção visual — Fichário de cartas:** fundo preto de página de fichário (`#15171C`), bolsos com borda plástica e brilho no topo, texto `#EDEFF2`, um único destaque laranja (`#E8642C`) para seleção e ação principal, fonte do sistema.
 - **Gesto característico:** a edição tocada "sai do bolso" (sobe, ganha sombra e borda laranja), como puxar a carta do fichário. Com movimento reduzido, só a borda.
 - **Disciplinas:** topo da grade mostra o intervalo de anos à vista (ex.: 2024–2010); arte nunca tingida nem coberta; grade reflui por bolsos inteiros.
-- **Em aberto:** fundo escuro sob luz forte de loja — decidir no `/impeccable critique` se entra variante clara no modo claro do sistema.
+- **Em aberto:** fundo escuro sob luz forte de loja. A crítica (2026-12-15) recomenda variante clara via `prefers-color-scheme`; decisão adiada para depois do teste num celular real na loja. Bordas (≥3:1) e número da edição já reforçados.
 
 ## Telas
 1. **Busca manual**: campo de nome (EN ou PT), debounce 300 ms, mostra a carta via fuzzy. Estados: vazio (dica), carregando, sem resultado, erro de rede com "Tentar de novo".
@@ -30,9 +30,9 @@ Primeiro produto utilizável (sem câmera): digitar nome → escolher edição �
 - Loading/empty/erro para cada tela.
 
 ## Critérios de aceite
-- [ ] RTL: digitar "Lightning Bolt" (MSW) mostra a carta; selecionar edição `m10` → link `href` igual a `buildLigaMagicUrl` correspondente.
-- [ ] RTL: digitar "Raio" (PT) chega na mesma carta.
-- [ ] RTL: edição sugerida aparece primeiro e marcada (`aria-current`).
-- [ ] RTL: erro de rede mostra mensagem e botão tentar de novo.
-- [ ] axe (vitest-axe) sem violações nas 3 telas.
-- [ ] E2E: fluxo manual completo em `chromium-mobile` e `webkit-mobile`.
+- [x] RTL: digitar "Lightning Bolt" (MSW) mostra a carta; selecionar edição `m11` → link `href` igual a `buildLigaMagicUrl` correspondente.
+- [x] RTL: digitar "Raio" (PT) chega na mesma carta.
+- [x] RTL: edição sugerida aparece primeiro e marcada (`aria-current`).
+- [x] RTL: erro de rede mostra mensagem e botão tentar de novo.
+- [x] axe (vitest-axe) sem violações nas 3 telas.
+- [x] E2E: fluxo manual completo em `chromium-mobile` e `webkit-mobile`.

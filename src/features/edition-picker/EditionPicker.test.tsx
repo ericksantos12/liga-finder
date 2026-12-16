@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { axe } from 'vitest-axe'
 import { describe, expect, it, vi } from 'vitest'
 import { buildLigaMagicUrl } from '../../lib/ligamagic'
 import type { Card, ScryfallClient } from '../../lib/scryfall'
@@ -37,6 +38,7 @@ function fakeClient(overrides: Partial<ScryfallClient> = {}): ScryfallClient {
     getCardBySetNumber: vi.fn(async () => null),
     getCardByFuzzyName: vi.fn(async (name: string) => (/bolt|raio/i.test(name) ? BOLT : null)),
     listPrints: vi.fn(async () => PRINTS),
+    suggestNames: vi.fn(async () => []),
     ...overrides,
   }
 }
@@ -166,5 +168,98 @@ describe('EditionPicker', () => {
     fireEvent.click(await screen.findByRole('button', { name: /buscar outra/i }))
     expect(screen.getByLabelText('Nome da carta')).toHaveValue('')
     expect(screen.getByLabelText('Nome da carta')).toHaveFocus()
+  })
+
+  it('does not search names shorter than 3 letters', async () => {
+    const client = fakeClient()
+    render(<EditionPicker client={client} />)
+    search('Ra')
+    await new Promise((done) => setTimeout(done, 400))
+    expect(client.getCardByFuzzyName).not.toHaveBeenCalled()
+    expect(screen.queryByText(/nenhuma carta encontrada/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/digite o nome/i)).toBeInTheDocument()
+  })
+
+  it('offers tappable name suggestions when the name is not found', async () => {
+    const getCardByFuzzyName = vi.fn(async (name: string) => (name === 'Boltwave' ? BOLT : null))
+    const suggestNames = vi.fn(async () => ['Bolt Bend', 'Boltwave'])
+    render(<EditionPicker client={fakeClient({ getCardByFuzzyName, suggestNames })} />)
+    search('Bolt')
+
+    expect(await screen.findByText(/você quis dizer/i)).toBeInTheDocument()
+    expect(suggestNames).toHaveBeenCalledWith('Bolt')
+    fireEvent.click(screen.getByRole('button', { name: 'Boltwave' }))
+    expect(screen.getByLabelText('Nome da carta')).toHaveValue('Boltwave')
+    expect(await screen.findByRole('heading', { name: 'Lightning Bolt' })).toBeInTheDocument()
+  })
+
+  it('filters by collector number as printed on the card, with or without the set code', async () => {
+    render(<EditionPicker client={fakeClient()} />)
+    search('Lightning Bolt')
+    await pocket(/Magic 2011/)
+    const filter = screen.getByLabelText(/filtrar edições/i)
+    const shown = () => screen.getAllByRole('button', { name: /Masters|Magic/ })
+
+    for (const text of ['149', 'M11 149', 'm11 0149']) {
+      fireEvent.change(filter, { target: { value: text } })
+      expect(shown().map((b) => b.getAttribute('aria-label'))).toEqual([
+        expect.stringMatching(/Magic 2011/),
+      ])
+    }
+  })
+
+  it('moves focus to the result title, and back to the chosen print on "Outras edições"', async () => {
+    render(<EditionPicker client={fakeClient()} />)
+    search('Lightning Bolt')
+    fireEvent.click(await pocket(/Magic 2011/))
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Lightning Bolt' })).toHaveFocus(),
+    )
+    fireEvent.click(screen.getByRole('button', { name: /outras edições/i }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Magic 2011/ })).toHaveFocus())
+  })
+
+  it('has no axe violations on the search, editions and result screens', async () => {
+    const { container } = render(<EditionPicker client={fakeClient()} />)
+    expect((await axe(container)).violations).toEqual([])
+
+    search('Lightning Bolt')
+    const m11 = await pocket(/Magic 2011/)
+    expect((await axe(container)).violations).toEqual([])
+
+    fireEvent.click(m11)
+
+    await screen.findByRole('link', { name: /ver no ligamagic/i })
+    expect((await axe(container)).violations).toEqual([])
+  })
+
+  it('does not open a print from the previous card while a new search loads', async () => {
+    const COUNTER = { ...BOLT, id: 'cs', oracle_id: 'cs-oracle', name: 'Counterspell' }
+    let release: (c: Card) => void = () => {}
+    const getCardByFuzzyName = vi.fn(async (name: string) =>
+      /counter/i.test(name) ? new Promise<Card>((done) => (release = done)) : BOLT,
+    )
+    const listPrints = vi.fn(async (id: string) => (id === 'cs-oracle' ? [COUNTER] : PRINTS))
+    render(<EditionPicker client={fakeClient({ getCardByFuzzyName, listPrints })} />)
+    search('Lightning Bolt')
+    const oldPocket = await pocket(/Magic 2011/)
+
+    search('Counterspell')
+    fireEvent.click(oldPocket)
+    await waitFor(() => expect(getCardByFuzzyName).toHaveBeenCalledWith('Counterspell'))
+    release(COUNTER)
+
+    expect(await screen.findByRole('heading', { name: 'Counterspell' })).toBeInTheDocument()
+    await new Promise((done) => setTimeout(done, 250))
+    expect(screen.queryByRole('link', { name: /ver no ligamagic/i })).not.toBeInTheDocument()
+  })
+
+  it('matches the collector number exactly, not as a prefix', async () => {
+    render(<EditionPicker client={fakeClient()} />)
+    search('Lightning Bolt')
+    await pocket(/Magic 2011/)
+    fireEvent.change(screen.getByLabelText(/filtrar edições/i), { target: { value: '14' } })
+    expect(screen.getByText(/nenhuma edição com esse filtro/i)).toBeInTheDocument()
   })
 })
