@@ -3,23 +3,22 @@
 **Status:** em andamento — base, opção 1 e opção 2 + ajuste manual (modo foto) implementados; falta o golden set de fotos reais · **Depende de:** F4
 
 ## Objetivo
-Extrair texto das regiões do rodapé e do nome com tesseract.js, rodando em Web Worker.
+Extrair texto das regiões do rodapé e do nome no próprio celular. **Motor: PaddleOCR PP-OCRv5** (desde 2026-12-16; antes tesseract.js — ver "Troca para PaddleOCR" no fim).
 
 ## Requisitos
-- tesseract.js com worker reutilizável (criado uma vez, lazy na primeira captura); idiomas `eng` (+ `por` para nome).
-- Pré-processamento em canvas: escala ×2–3 do rodapé, escala de cinza, binarização (Otsu ou adaptativa), contraste.
-- Rodapé: `tessedit_char_whitelist` = `A-Z0-9/•·★☆ ` e PSM de linha única/bloco.
+- Uma instância do OCR reutilizável (criada uma vez, lazy na primeira captura).
+- ~~Pré-processamento em canvas e whitelist do rodapé~~: eram para o Tesseract; o PaddleOCR lê o recorte colorido direto.
 - API: `recognizeRegions({collectorRegion, nameRegion}) → { collectorText, nameText, ms }`.
-- Arquivos de idioma servidos do próprio domínio (cache do SW em F8), não de CDN externo.
+- Modelos e runtime servidos do próprio domínio (cache do SW em F8), não de CDN externo.
 - Meta de tempo: ≤ 3 s por captura em celular médio (medido, logado em `console.debug` dev).
 
 ## Golden set (núcleo do TDD desta feature)
 - `fixtures/cards/` com **≥30 fotos reais** tiradas com celular: mix de recentes (M20+), PT/EN, sleeve, luz ruim, foil, e 5 pré-2019.
 - `fixtures/cards/manifest.json`: `{ file, expected: { set, number, nameEn } }`.
-- Teste `ocr.golden.test.ts` (Vitest em Node com tesseract.js) roda pré-processamento + OCR + F3 e mede acurácia.
+- Teste de acurácia roda OCR + F3 nas fotos no navegador (Playwright, como o e2e de `e2e/camera.spec.ts`), já que o PaddleOCR roda em WebAssembly no browser.
 
 ## Critérios de aceite
-- [x] Unit: pré-processamento é determinístico (`src/features/ocr/preprocess.test.ts`: luma, Otsu, inversão de texto claro, mesma saída para a mesma entrada).
+- [x] ~~Unit: pré-processamento é determinístico~~ — removido com o Tesseract (o PaddleOCR lê o recorte direto); no lugar, unit de `linesOf` (montagem das linhas).
 - [ ] Golden: **≥80% das fotos M20+** com `{set, number}` exatos via rodapé; **≥90%** com nome correto (fuzzy F2 mockado) — ou seja, ≥90% chegam numa resposta útil.
 - [ ] Golden roda no CI em job separado `ocr-accuracy` (path filter `src/features/ocr/**`, `src/lib/collector/**`, `fixtures/**`) e falha se acurácia cair abaixo da meta.
 - [ ] Relatório de acurácia publicado como artefato/summary do job.
@@ -114,4 +113,56 @@ rodapé. Agora:
   novo com o limiar único.
 - O parser (F3) lê só o par "número / SIGLA • IDIOMA" quando ele existe, ignorando dígitos soltos
   em volta (`PF 4`), e aceita o rodapé das cartas antes de 2015 (ver F3).
+
+## Troca para PaddleOCR (2026-12-16)
+
+O Tesseract lia a sigla do rodapé errada nas fotos reais (FDN → "FON"/"FOUN") e trocava letras do
+nome ("Gilt eat Daen", "Flves"). Trocado pelo **PaddleOCR PP-OCRv5** no navegador
+(`@paddleocr/paddleocr-js`, Apache-2.0), priorizando acurácia sobre tempo.
+
+Comparação nos recortes reais de nome e rodapé das 4 fotos (Chromium, desktop; WebKit igual):
+
+| Motor | Download | Nome | Rodapé | Tempo do rodapé |
+|---|---|---|---|---|
+| tesseract.js (antes) | ~4 MB | "Gilt eat Daen", "Flves" | FON / FOUN, número às vezes errado | ~1,5 s |
+| **PP-OCRv5 mobile + reconhecimento latino** | 12 MB de modelos | 4/4 exatos | 4/4 `FDN` + número certo | ~1,3 s |
+| PP-OCRv5 mobile (multilíngue) / inglês | 12–20 MB | 4/4 | 4/4 | ~1–1,5 s |
+| PP-OCRv6 small | 30 MB | 4/4 (linha inteira) | 4/4 | ~1,9 s |
+| PP-OCRv5 server | 165 MB | 4/4 | 4/4 | ~13 s |
+
+Escolha: **PP-OCRv5 mobile (detecção) + `latin_PP-OCRv5_mobile_rec`**: acerta tanto quanto os maiores e
+é o único que garante os acentos dos nomes em português.
+
+Como funciona:
+
+- O OCR roda num **worker próprio** (`src/features/ocr/ocr.worker.ts`), fora da tela principal: a tela
+  não trava durante a leitura e uma leitura travada é interrompida encerrando o worker (o próximo
+  começa com um wasm novo). O worker do próprio SDK não é usado: ele traz ONNX Runtime 1.24 e
+  OpenCV 4.10 embutidos, fora de compasso com o runtime servido.
+- A página decodifica os recortes em pixels (`ImageData`) e os transfere ao worker, que monta o
+  `cv.Mat` para o PaddleOCR (o SDK decodificaria com um canvas do DOM, que o worker não tem; e o
+  `OffscreenCanvas` só existe no Safari 16.4+).
+- `recognizer.ts` cria o worker na primeira captura e lê os dois recortes numa chamada; `linesOf`
+  remonta os pedaços em linhas (dois pedaços são da mesma linha quando o meio de cada um cai na
+  altura do outro; a linha mantém a altura do primeiro pedaço) e descarta pedaços com confiança < 0,5.
+- Tempo limite: carregar os modelos 120 s (a primeira captura baixa e compila tudo), cada leitura 30 s.
+- Modelos: `.tar` oficiais (ONNX) versionados em `models/ocr/` (não estão no npm); o plugin
+  `ocr-assets` do Vite copia para `public/ocr/models/` junto com o wasm do ONNX Runtime
+  (`ort-wasm-simd-threaded.jsep.wasm`, 28 MB / ~7 MB gzip). Nada vem de CDN (o e2e verifica,
+  incluindo as requisições do worker). O plugin `drop-unused-ocr-files` tira do build o worker
+  pré-montado do SDK e uma segunda cópia do wasm, que ninguém carrega.
+- ONNX Runtime em WebAssembly com **1 thread**: threads exigem os cabeçalhos COOP/COEP, que o GitHub
+  Pages não envia.
+- O SDK pede OpenCV.js ^4.10; um `pnpm.overrides` usa o 5.0 da detecção da carta (uma versão só).
+- O parser (F3) ganhou: sigla e idioma colados sem separador (`FDNENIOHANNES` → `FDN • EN`).
+- `snapSetCode` (F3) continua como rede de segurança para siglas lidas erradas.
+
+Pendências:
+
+- **OpenCV baixado duas vezes no modo foto**: a detecção da carta roda na página e o OCR no worker,
+  cada um com seu OpenCV (~4 MB gzip cada, só na primeira vez). Próximo passo: rodar a detecção no
+  mesmo worker (também tira a detecção da tela principal) e começar a carregar o OCR quando a câmera
+  abre.
+
+A medir no celular: tempo da primeira leitura (download ~20 MB com gzip + compilação) e das seguintes.
 

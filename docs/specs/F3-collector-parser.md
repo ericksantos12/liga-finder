@@ -28,6 +28,8 @@ parseCollectorLine(ocrText: string): { set?: string; number: string; lang?: stri
 - Quando há o par "número / SIGLA • IDIOMA", lê só essas duas linhas (dígitos soltos em volta não viram número).
 - Sem sigla com idioma, um número `n/total` é lido como rodapé antigo: `{ number, confidence: 'low' }` sem `set` (F6 busca por nome + número).
 - Retorna `null` se não achar sigla + número nem `n/total`.
+- `snapSetCode(lida)` troca uma sigla que não existe pela sigla real mais próxima (`fon`/`foun` → `fdn`). Siglas reais: todas as do Scryfall (`src/lib/collector/set-codes.ts`, gerado por `pnpm gen:set-codes`), então uma sigla que existe nunca é trocada. Distância de edição em que letras que o OCR confunde (O/D/0/Q, I/L/1/T, S/5, B/8, U/V…) custam meio; sigla de 3 letras só aceita uma troca dessas (≤0,5), mais longas até 1,5; e a melhor precisa ganhar da segunda por ≥0,5. Sem isso, nada é trocado.
+- Sigla e idioma colados sem separador (`FDNENIOHANNES`) são separados só no começo da linha logo abaixo da linha do número, onde o rodapé fica (palavras como "TOKEN" ou "GREEN" na caixa de texto não são tocadas).
 
 ## Critérios de aceite (tabela de casos — teste parametrizado `it.each`)
 - [x] ≥25 casos de texto, incluindo: formato limpo, `/total`, zeros à esquerda, `O` no lugar de `0`, ruído extra (texto do artista/copyright), foil, idiomas PT/EN, siglas de 4 letras, lixo total → `null`.

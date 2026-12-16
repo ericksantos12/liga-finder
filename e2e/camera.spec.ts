@@ -45,16 +45,15 @@ async function readAdjustedPhoto(page: Page) {
 
 // Real phone photos of FDN cards: Dwynen 0217 in an orange sleeve on a playmat and without a
 // sleeve on a dark cloth; Lathril 0242 in a sleeve with a light glare on the art, and in sunlight.
-// The card is found and flattened, so tilt and position do not matter. The tiny footer reads FDN
-// as "FON" and words like "Leaf" or "Elves" come out "eat" or "Flves": F6 must match set codes and
-// names tolerantly, so the test pins what is reliable: the name's sure words, number and language.
+// The card is found and flattened, so tilt and position do not matter; PaddleOCR reads the name
+// and the footer exactly.
 for (const [file, read] of [
-  ['dwynen-fdn-217-photo.jpg', /^Lido: Dwynen\W+Gilt\b.* Daen, [A-Z]{3,4} 217 · EN$/],
-  ['dwynen-fdn-217-nosleeve.jpg', /^Lido: Dwynen\W+Gilt\b.* Daen, [A-Z]{3,4} 217 · EN$/],
+  ['dwynen-fdn-217-photo.jpg', /^Lido: Dwynen, Gilt-Leaf Daen, FDN 217 · EN$/],
+  ['dwynen-fdn-217-nosleeve.jpg', /^Lido: Dwynen, Gilt-Leaf Daen, FDN 217 · EN$/],
   // a bad photo on purpose (a light glare over the card): only the name must come through, and
   // the app must not hang; the footer is not pinned
-  ['lathril-fdn-242-glare.jpg', /^Lido: Lathril\W+Blade of the [EF]lves\b/],
-  ['lathril-fdn-242-sun.jpg', /^Lido: Lathril\W+Blade of the [EF]lves, [A-Z]{3,4} 242 · EN$/],
+  ['lathril-fdn-242-glare.jpg', /^Lido: Lathril, Blade of the Elves\b/],
+  ['lathril-fdn-242-sun.jpg', /^Lido: Lathril, Blade of the Elves, FDN 242 · EN$/],
 ] as const) {
   test(`reads the name and the collector line of ${file}`, async ({ page }) => {
     test.setTimeout(90_000)
@@ -62,14 +61,15 @@ for (const [file, read] of [
       Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined })
     })
     const requested: string[] = []
-    page.on('request', (r) => requested.push(r.url()))
+    // the whole context, so the OCR worker's own requests are seen too
+    page.context().on('request', (r) => requested.push(r.url()))
     await page.goto('./')
     await page.getByRole('button', { name: 'Escanear carta' }).click()
     await page.getByLabel('Foto da carta').setInputFiles(path.join(assets, file))
     await readAdjustedPhoto(page)
 
     await expect(page.getByRole('status')).toHaveText(read, { timeout: 60_000 })
-    // Worker, core and language data come from our origin, never a CDN.
+    // OCR models, runtime and worker come from our origin, never a CDN.
     const origin = new URL(page.url()).origin
     expect(requested.filter((u) => /^https?:/.test(u) && new URL(u).origin !== origin)).toEqual([])
   })

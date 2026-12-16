@@ -162,6 +162,41 @@ const cases: ReadonlyArray<readonly [string, string, Expected]> = [
     { set: 'fdn', number: '242', lang: 'en', confidence: 'low' },
   ],
   [
+    'set, language and artist read glued together (PaddleOCR, Dwynen FDN 217)',
+    'U 0217\nFDNENIOHANNES VOSS',
+    { set: 'fdn', number: '217', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'set and language glued, artist apart (PaddleOCR, Lathril FDN 242)',
+    'R 0242\nFDNEN CAROLINE GARIBA',
+    { set: 'fdn', number: '242', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'set and language glued, read in lower case',
+    'U 0217\nfdnen johannes voss',
+    { set: 'fdn', number: '217', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'text-box words that look glued ("SPIRIT", "TOKEN") are not split',
+    'CREATE A 1/1 WHITE SPIRIT\nCREATURE TOKEN WITH FLYING\n0242 R\nFDNEN CAROLINE GARIBA',
+    { set: 'fdn', number: '242', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'a text-box line starting with a glued-looking word ("TOKENS") is not split',
+    'TOKENS YOU CONTROL GET 1/1\n0242 R\nFDNEN CAROLINE GARIBA',
+    { set: 'fdn', number: '242', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'a word at the start of a text-box line ("GREEN") is not split',
+    'GREEN 2/2 ELF\n0217 U\nFDNEN JOHANNES VOSS',
+    { set: 'fdn', number: '217', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'separator read as a hyphen (PaddleOCR)',
+    'U 0217\nFDN-EN IOHANNES VOSS',
+    { set: 'fdn', number: '217', lang: 'en', confidence: 'low' }, // "VOSS" also looks like a set
+  ],
+  [
     'M15–M19 footer (Captivating Vampire C17 104)',
     '104/309 R\nC17 • EN ERIC DESCHAMPS\nTM C 2017 WIZARDS OF THE COAST',
     { set: 'c17', number: '104', lang: 'en', confidence: 'low' },

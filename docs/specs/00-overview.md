@@ -18,7 +18,7 @@ Coleção/exportação, scan em lote, histórico, login, pHash/offline completo,
 | Framework | Vite + React + TypeScript (strict) | Ecossistema web, rápido |
 | Testes unit/integração | Vitest + Testing Library + MSW | Nativo do Vite; MSW mocka Scryfall sem rede |
 | Testes e2e | Playwright (Chromium com câmera fake + WebKit mobile) | Câmera fake via `--use-fake-device-for-media-stream` |
-| OCR | tesseract.js em Web Worker | Roda no device, sem custo de servidor |
+| OCR | PaddleOCR PP-OCRv5 no navegador (ONNX Runtime Web) — antes tesseract.js | Roda no device, sem custo de servidor; bem mais preciso em foto (F5) |
 | Dados | Scryfall API | Gratuita, edições + nomes PT |
 | CI/CD | GitHub Actions | Padrão; repo ainda sem remote — criar no GitHub |
 | Hosting | GitHub Pages (HTTPS, exigido p/ câmera) | Grátis, estático. Alternativa: Vercel (preview por PR) |

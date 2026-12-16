@@ -87,7 +87,8 @@ Push na `main` com CI verde publica automaticamente no **GitHub Pages** via GitH
 
 ## ⛏️ Construído com <a name = "built_using"></a>
 - [Vite](https://vitejs.dev/) + [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) — app web
-- [tesseract.js](https://tesseract.projectnaptha.com/) — OCR no próprio dispositivo
+- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (PP-OCRv5, via `@paddleocr/paddleocr-js` e ONNX Runtime Web) — OCR no próprio dispositivo
+- [OpenCV.js](https://docs.opencv.org/) — encontrar a carta na foto
 - [Scryfall API](https://scryfall.com/docs/api) — dados e edições das cartas
 - [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) — PWA / offline
 - [Vitest](https://vitest.dev/), [Testing Library](https://testing-library.com/), [MSW](https://mswjs.io/), [Playwright](https://playwright.dev/) — testes

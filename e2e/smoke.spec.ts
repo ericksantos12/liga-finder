@@ -18,11 +18,12 @@ test.describe('smoke', () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
-  test('serves the OCR worker and language data under the base path', async ({ request }) => {
+  test('serves the OCR models and runtime under the base path', async ({ request }) => {
     for (const file of [
-      'ocr/worker.min.js',
-      'ocr/lang/eng.traineddata.gz',
-      'ocr/lang/por.traineddata.gz',
+      'ocr/models/PP-OCRv5_mobile_det.tar',
+      'ocr/models/latin_PP-OCRv5_mobile_rec.tar',
+      'ocr/ort/ort-wasm-simd-threaded.jsep.mjs',
+      'ocr/ort/ort-wasm-simd-threaded.jsep.wasm',
     ]) {
       const res = await request.head(file)
       expect(res.status(), file).toBe(200)
