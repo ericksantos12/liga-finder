@@ -11,11 +11,18 @@ Primeira tela real do app: o design é definido aqui, antes do código.
 ## Objetivo
 Primeiro produto utilizável (sem câmera): digitar nome → escolher edição → abrir LigaMagic. Depois é reutilizado pelo orquestrador (F6).
 
+## Design (shape confirmado em 2026-12-15)
+- **Modo:** operar (tarefa). Reconhecimento da edição **pela arte e moldura**.
+- **Direção visual — Fichário de cartas:** fundo preto de página de fichário (`#15171C`), bolsos com borda plástica e brilho no topo, texto `#EDEFF2`, um único destaque laranja (`#E8642C`) para seleção e ação principal, fonte do sistema.
+- **Gesto característico:** a edição tocada "sai do bolso" (sobe, ganha sombra e borda laranja), como puxar a carta do fichário. Com movimento reduzido, só a borda.
+- **Disciplinas:** topo da grade mostra o intervalo de anos à vista (ex.: 2024–2010); arte nunca tingida nem coberta; grade reflui por bolsos inteiros.
+- **Em aberto:** fundo escuro sob luz forte de loja — decidir no `/impeccable critique` se entra variante clara no modo claro do sistema.
+
 ## Telas
-1. **Busca manual**: campo de nome (EN ou PT), debounce 300 ms, mostra a carta via fuzzy.
-2. **Seletor de edição**: grade de miniaturas (`image_uris.small`) com nome da coleção, sigla, nº e ano; ordenado do mais recente; edição sugerida (de F6) destacada e no topo.
-3. **Resultado**: imagem grande da edição escolhida, nome EN/PT, coleção, botão primário **"Ver no LigaMagic"** (`<a href target="_blank" rel="noopener">` com URL de F1) e "Escanear outra".
-   - Opção configurável "abrir LigaMagic automaticamente ao reconhecer com certeza" (default: desligado no MVP; o clique evita pop-up bloqueado).
+1. **Busca manual**: campo de nome (EN ou PT), debounce 300 ms, mostra a carta via fuzzy. Estados: vazio (dica), carregando, sem resultado, erro de rede com "Tentar de novo".
+2. **Seletor de edição**: grade de miniaturas (`image_uris.small`) em bolsos de 3 colunas (mais em telas largas) com sigla, nº e ano; ordenado do mais recente; **filtro por sigla, nome da coleção ou ano**; edição sugerida (de F6) primeiro e marcada (`aria-current`). Estados: 1 a 50+ impressões, filtro sem resultado com "Limpar filtro".
+3. **Resultado**: imagem grande da edição escolhida, nome EN/PT, coleção, sigla, nº e ano, botão primário **"Ver no LigaMagic"** (`<a href target="_blank" rel="noopener">` com URL de F1, passando `collectorNumber`) e "Buscar outra". Botão principal fixo embaixo, ao alcance do polegar.
+   - Fora da F7: abrir o LigaMagic automaticamente (fica para F6, desligado no MVP).
 
 ## Requisitos
 - Textos de UI em pt-BR; acessível (labels, foco, contraste AA, alvos ≥44px).
