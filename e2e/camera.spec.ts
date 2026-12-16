@@ -45,16 +45,15 @@ async function readAdjustedPhoto(page: Page) {
 
 // Real phone photos of FDN cards: Dwynen 0217 in an orange sleeve on a playmat and without a
 // sleeve on a dark cloth; Lathril 0242 in a sleeve with a light glare on the art, and in sunlight.
-// The card is found and flattened, so tilt and position do not matter. The tiny footer reads FDN
-// as "FON" or "FOUN"; the screen shows the known code it stands for (snapSetCode), so FDN is pinned.
-// Words like "Leaf" or "Elves" come out "eat" or "Flves": only the name's sure words are pinned.
+// The card is found and flattened, so tilt and position do not matter; PaddleOCR reads the name
+// and the footer exactly.
 for (const [file, read] of [
-  ['dwynen-fdn-217-photo.jpg', /^Lido: Dwynen\W+Gilt\b.* Daen, FDN 217 · EN$/],
-  ['dwynen-fdn-217-nosleeve.jpg', /^Lido: Dwynen\W+Gilt\b.* Daen, FDN 217 · EN$/],
+  ['dwynen-fdn-217-photo.jpg', /^Lido: Dwynen, Gilt-Leaf Daen, FDN 217 · EN$/],
+  ['dwynen-fdn-217-nosleeve.jpg', /^Lido: Dwynen, Gilt-Leaf Daen, FDN 217 · EN$/],
   // a bad photo on purpose (a light glare over the card): only the name must come through, and
   // the app must not hang; the footer is not pinned
-  ['lathril-fdn-242-glare.jpg', /^Lido: Lathril\W+Blade of the [EF]lves\b/],
-  ['lathril-fdn-242-sun.jpg', /^Lido: Lathril\W+Blade of the [EF]lves, FDN 242 · EN$/],
+  ['lathril-fdn-242-glare.jpg', /^Lido: Lathril, Blade of the Elves\b/],
+  ['lathril-fdn-242-sun.jpg', /^Lido: Lathril, Blade of the Elves, FDN 242 · EN$/],
 ] as const) {
   test(`reads the name and the collector line of ${file}`, async ({ page }) => {
     test.setTimeout(90_000)

@@ -162,6 +162,21 @@ const cases: ReadonlyArray<readonly [string, string, Expected]> = [
     { set: 'fdn', number: '242', lang: 'en', confidence: 'low' },
   ],
   [
+    'set, language and artist read glued together (PaddleOCR, Dwynen FDN 217)',
+    'U 0217\nFDNENIOHANNES VOSS',
+    { set: 'fdn', number: '217', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'set and language glued, artist apart (PaddleOCR, Lathril FDN 242)',
+    'R 0242\nFDNEN CAROLINE GARIBA',
+    { set: 'fdn', number: '242', lang: 'en', confidence: 'low' },
+  ],
+  [
+    'separator read as a hyphen (PaddleOCR)',
+    'U 0217\nFDN-EN IOHANNES VOSS',
+    { set: 'fdn', number: '217', lang: 'en', confidence: 'low' }, // "VOSS" also looks like a set
+  ],
+  [
     'M15–M19 footer (Captivating Vampire C17 104)',
     '104/309 R\nC17 • EN ERIC DESCHAMPS\nTM C 2017 WIZARDS OF THE COAST',
     { set: 'c17', number: '104', lang: 'en', confidence: 'low' },

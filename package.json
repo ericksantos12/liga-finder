@@ -21,15 +21,13 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@paddleocr/paddleocr-js": "0.4.2",
     "@techstark/opencv-js": "5.0.0-release.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tesseract.js": "^7.0.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "@tesseract.js-data/eng": "^1.0.0",
-    "@tesseract.js-data/por": "^1.0.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
@@ -61,5 +59,10 @@
     "*.{js,json,css,html,yml,yaml}": [
       "prettier --write"
     ]
+  },
+  "pnpm": {
+    "overrides": {
+      "@techstark/opencv-js": "5.0.0-release.1"
+    }
   }
 }

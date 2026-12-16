@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, realpathSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
@@ -6,38 +6,24 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 /**
- * Copies the OCR worker, LSTM cores and language data into public/ocr/ (git-ignored),
- * so tesseract.js loads them from our own origin instead of a CDN (spec F5).
+ * Copies the OCR models (versioned in models/ocr/: PaddleOCR publishes them outside npm) and the
+ * ONNX Runtime WebAssembly build into public/ocr/ (git-ignored), so the app loads them from our own
+ * origin instead of a CDN (spec F5).
  */
 function ocrAssets(): Plugin {
-  const require = createRequire(import.meta.url)
-  const tesseractDir = path.dirname(require.resolve('tesseract.js/package.json'))
-  const coreDir = path.dirname(
-    createRequire(path.join(tesseractDir, 'package.json')).resolve(
-      'tesseract.js-core/package.json',
-    ),
+  // ONNX Runtime as the PaddleOCR SDK resolves it (its own dependency, not one of ours)
+  const sdkDir = realpathSync('node_modules/@paddleocr/paddleocr-js')
+  const ortDist = path.dirname(
+    createRequire(path.join(sdkDir, 'package.json')).resolve('onnxruntime-web'),
   )
-  const lang = (code: string) =>
-    path.join(
-      path.dirname(require.resolve(`@tesseract.js-data/${code}/package.json`)),
-      '4.0.0_best_int',
-      `${code}.traineddata.gz`,
-    )
   const out = path.resolve('public/ocr')
   const copy = () => {
     rmSync(out, { recursive: true, force: true }) // no stale files from an older version
-    mkdirSync(path.join(out, 'core'), { recursive: true })
-    mkdirSync(path.join(out, 'lang'), { recursive: true })
-    cpSync(path.join(tesseractDir, 'dist/worker.min.js'), path.join(out, 'worker.min.js'))
-    // LSTM-only cores (OEM.LSTM_ONLY); tesseract.js picks the SIMD variant the device supports.
-    for (const f of [
-      'tesseract-core-lstm.wasm.js',
-      'tesseract-core-simd-lstm.wasm.js',
-      'tesseract-core-relaxedsimd-lstm.wasm.js',
-    ])
-      cpSync(path.join(coreDir, f), path.join(out, 'core', f))
-    for (const code of ['eng', 'por'])
-      cpSync(lang(code), path.join(out, 'lang', `${code}.traineddata.gz`))
+    cpSync(path.resolve('models/ocr'), path.join(out, 'models'), { recursive: true })
+    mkdirSync(path.join(out, 'ort'), { recursive: true })
+    // the build the SDK's ONNX Runtime loads in every browser we test (WebGPU-capable "jsep")
+    for (const f of ['ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm'])
+      cpSync(path.join(ortDist, f), path.join(out, 'ort', f))
   }
   // In `config`, before Vite reads public/ (dev serves only files it saw at start); not for Vitest.
   return {

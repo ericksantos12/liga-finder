@@ -71,8 +71,19 @@ export function parseCollectorLine(ocrText: string): CollectorInfo | null {
   const text = NOISE_PATTERNS.reduce((acc, re) => acc.replace(re, ' '), ocrText)
   // OCR sometimes returns the line in lower or mixed case ("mom • pt"). Retry
   // upper-cased, always with low confidence since the casing was guessed.
-  return parseCleaned(text, false) ?? parseCleaned(text.toUpperCase(), true)
+  const read = parseCleaned(text, false) ?? parseCleaned(text.toUpperCase(), true)
+  if (read?.lang) return read
+  // No "SET • LANG" found: the separator may have been lost, gluing set, language and artist.
+  const unglued = text.replace(GLUED_RE, '$1 • $2 ')
+  const split = unglued === text ? null : parseCleaned(unglued, true)
+  return split?.lang ? split : read
 }
+
+// "FDNENIOHANNES": a 3–4 character set code glued to a language code (and maybe the artist).
+const GLUED_RE = new RegExp(
+  `(?<![A-Za-z0-9])([A-Z0-9]{3,4})(${[...LANGS].join('|')})(?=[A-Z]*(?![A-Za-z0-9]))`,
+  'g',
+)
 
 // The footer is the number line over "SET • LANG": when that pair is there, read only it, so stray
 // digits OCR picks up around the footer (art, text box, sleeve) are not taken for the number.

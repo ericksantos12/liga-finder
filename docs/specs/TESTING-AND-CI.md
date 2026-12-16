@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Unit (puro) | Vitest | F1, F3, `cropRegions`, reducer de F6 | `src/**/*.test.ts` |
 | Integração | Vitest + MSW + RTL | F2 (HTTP mockado), telas F7, componente câmera com `mediaDevices` mock | `src/**/*.test.tsx` |
-| Golden/acurácia | Vitest (Node) + tesseract.js | F5 + F3 em fotos reais | `src/features/ocr/*.golden.test.ts` |
+| Golden/acurácia | Playwright (navegador) + PaddleOCR | F5 + F3 em fotos reais | `e2e/` (fotos em `e2e/assets/`) |
 | Acessibilidade | vitest-axe | telas F7/F4 | junto dos testes RTL |
 | E2E | Playwright (`chromium-mobile`, `webkit-mobile`) | fluxos completos, câmera fake (y4m), offline | `e2e/` |
 | Contrato | Vitest com rede real | Scryfall ainda responde no formato esperado | `*.contract.test.ts` (cron) |
