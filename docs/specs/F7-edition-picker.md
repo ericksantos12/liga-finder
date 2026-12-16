@@ -1,6 +1,6 @@
 # F7 — Busca manual, seletor de edição e tela de resultado
 
-**Status:** pending approval · **Depende de:** F1, F2
+**Status:** aprovado · a implementar · **Depende de:** F1, F2
 
 ## Antes de implementar (design com Impeccable)
 Primeira tela real do app: o design é definido aqui, antes do código.

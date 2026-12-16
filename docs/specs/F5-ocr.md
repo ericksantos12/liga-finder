@@ -1,6 +1,6 @@
 # F5 — OCR
 
-**Status:** pending approval · **Depende de:** F4
+**Status:** aprovado · a implementar · **Depende de:** F4
 
 ## Objetivo
 Extrair texto das regiões do rodapé e do nome com tesseract.js, rodando em Web Worker.

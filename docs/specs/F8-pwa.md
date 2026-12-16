@@ -1,6 +1,6 @@
 # F8 — PWA instalável
 
-**Status:** pending approval · **Depende de:** F6
+**Status:** aprovado · a implementar · **Depende de:** F6
 
 ## Objetivo
 Instalar na tela inicial e abrir rápido na loja, mesmo com rede ruim.

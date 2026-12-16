@@ -1,6 +1,6 @@
 # Liga-finder MVP — Visão geral
 
-**Status:** pending approval · **Data:** 2026-12-15
+**Status:** aprovado · **Data:** 2026-12-15
 
 ## Objetivo do MVP
 
@@ -59,7 +59,7 @@ Ver [TESTING-AND-CI.md](TESTING-AND-CI.md).
 | Risco | Mitigação |
 |---|---|
 | URL `&ed=` do LigaMagic não seleciona edição como esperado | Validar manualmente antes de F1 (tarefa F1.0); fallback para `view=cards/search` |
-| Siglas LigaMagic ≠ Scryfall (`5e` vs `5ed`) | Tabela de override em F1 + fallback sigla Scryfall |
+| Siglas LigaMagic ≠ Scryfall (`5e` vs `5ed`) | Resolvido em F1: tabela gerada sigla Scryfall → `edid` do LigaMagic; fora dela, abre a carta sem edição |
 | OCR do rodapé ruim no celular real | Golden set de fotos reais (F5) com meta mensurável; fallback nome + seletor |
 | Safari iOS sem controle de foco/torch | Fallback `<input capture>` (F4) |
 | Rate limit Scryfall (~2 req/s em search) | Fila + cache em F2 |
