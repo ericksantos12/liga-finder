@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T00:00:00Z",
+  "title": "Design System: Liga-finder",
+  "extensions": {
+    "colorMeta": {
+      "page": { "role": "neutral", "displayName": "Binder-Page Black", "canonical": "#15171c", "tonalRamp": ["#23252a", "#393e4c", "#51596c", "#69738c", "#8a93a8", "#adb3c2", "#d0d4dc", "#f1f2f3"] },
+      "panel": { "role": "neutral", "displayName": "Page Panel", "canonical": "#1b1e24", "tonalRamp": ["#23252a", "#393f4c", "#515a6c", "#69758c", "#8a94a8", "#adb4c2", "#d0d4dc", "#f1f2f3"] },
+      "pocket-edge": { "role": "neutral", "displayName": "Pocket Edge", "canonical": "#2a2e36", "tonalRamp": ["#232529", "#3a404b", "#535a6a", "#6b758a", "#8c95a6", "#afb5c1", "#d1d5db", "#f1f2f3"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#edeff2", "tonalRamp": ["#23262a", "#38404d", "#4f5b6e", "#67768e", "#8996a9", "#acb5c3", "#d0d5dd", "#f1f2f3"] },
+      "muted": { "role": "neutral", "displayName": "Muted", "canonical": "#a3a9b3", "tonalRamp": ["#242628", "#3c4149", "#555c67", "#6f7786", "#8f97a3", "#b1b6be", "#d2d5da", "#f2f2f3"] },
+      "pull": { "role": "primary", "displayName": "Pull Orange", "canonical": "#e8642c", "tonalRamp": ["#391f14", "#782d0d", "#aa4013", "#dd5318", "#eb7847", "#f1a07e", "#f7c9b5", "#f8f0ec"] },
+      "pull-ink": { "role": "neutral", "displayName": "Pull Ink", "canonical": "#15171c", "tonalRamp": ["#23252a", "#393e4c", "#51596c", "#69738c", "#8a93a8", "#adb3c2", "#d0d4dc", "#f1f2f3"] }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Title", "purpose": "Card name above the binder and on the result." },
+      "body": { "displayName": "Body", "purpose": "Notes, empty and error copy, result set line." },
+      "input": { "displayName": "Input", "purpose": "Card-name field text; the filter field uses 1rem." },
+      "sub": { "displayName": "Sub", "purpose": "Edition count and Portuguese name." },
+      "label": { "displayName": "Label", "purpose": "Field labels and the sticky year row (0.04em tracking, tabular numerals)." },
+      "meta": { "displayName": "Meta", "purpose": "Pocket set code, collector number and year, one line each." }
+    },
+    "shadows": [
+      { "name": "pull", "value": "0 10px 18px rgb(0 0 0 / 0.5)", "purpose": "A pulled, hovered, focused or suggested pocket." },
+      { "name": "print", "value": "0 16px 32px rgb(0 0 0 / 0.55)", "purpose": "The large result print held up off the binder." },
+      { "name": "sleeve-sheen", "value": "linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 30%)", "purpose": "Pocket face: light on the sleeve's top edge. The only gradient." }
+    ],
+    "motion": [
+      { "name": "ease-pull", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Pocket rise, shadow and border on pull." },
+      { "name": "duration-pull", "value": "180ms", "purpose": "Pull transition and the hold before the result opens (0 under reduced motion)." },
+      { "name": "pull-lift", "value": "translateY(-6px)", "purpose": "How far a pulled pocket rises; dropped under reduced motion." },
+      { "name": "debounce-search", "value": "300ms", "purpose": "Delay before a typed name is searched." }
+    ],
+    "breakpoints": [
+      { "name": "container-max", "value": "64rem" },
+      { "name": "hover-capable", "value": "(hover: hover)" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Pocket",
+      "kind": "card",
+      "refersTo": "pocket",
+      "description": "Signature: one printing in a plastic sleeve; pulled out (lift, orange edge, shadow) on tap, focus, hover or suggestion.",
+      "html": "<button class=\"ds-pocket\" type=\"button\" aria-label=\"Magic 2010 (M10) nº 146, 2009\"><span class=\"ds-pocket-art\"></span><span class=\"ds-pocket-meta\"><b>M10</b><span>146 · 2009</span></span></button>",
+      "css": ".ds-pocket { display: flex; flex-direction: column; gap: 4px; width: 120px; min-height: 44px; padding: 5px; border: 1px solid #2a2e36; border-radius: 4px; background: #1b1e24 linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 30%); color: #a3a9b3; font: 400 0.75rem/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms; } .ds-pocket-art { display: block; width: 100%; aspect-ratio: 63 / 88; border-radius: 4px; background: #22252c; } .ds-pocket-meta { display: grid; } .ds-pocket-meta b { color: #edeff2; } .ds-pocket:hover, .ds-pocket:active, .ds-pocket:focus-visible { transform: translateY(-6px); border-color: #e8642c; box-shadow: 0 10px 18px rgb(0 0 0 / 0.5); } .ds-pocket:focus-visible { outline: 3px solid #e8642c; outline-offset: 2px; } @media (prefers-reduced-motion: reduce) { .ds-pocket { transition: border-color 180ms; } .ds-pocket:hover, .ds-pocket:active, .ds-pocket:focus-visible { transform: none; box-shadow: none; } }"
+    },
+    {
+      "name": "Binder Page",
+      "kind": "custom",
+      "refersTo": "binder-page",
+      "description": "The panel holding pockets; reflows by whole pockets, three across on phones.",
+      "html": "<ul class=\"ds-binder\"><li class=\"ds-slot\"></li><li class=\"ds-slot\"></li><li class=\"ds-slot\"></li></ul>",
+      "css": ".ds-binder { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30%, 160px), 1fr)); gap: 8px; margin: 0; padding: 10px; list-style: none; border-radius: 6px; background: #1b1e24; width: 360px; } .ds-slot { aspect-ratio: 63 / 100; border: 1px solid #2a2e36; border-radius: 4px; background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 30%); }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single orange action, \"Ver no LigaMagic\", fixed at the bottom within thumb reach.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Ver no LigaMagic</a>",
+      "css": ".ds-btn-primary { display: grid; place-items: center; max-width: 40rem; min-height: 56px; padding: 0 24px; border-radius: 12px; background: #e8642c; color: #15171c; font: 700 1.0625rem system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; text-decoration: none; } .ds-btn-primary:focus-visible { outline: 3px solid #e8642c; outline-offset: 2px; } .ds-btn-primary:active { filter: none; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral in-flow actions: Outras edições, Buscar outra, Tentar de novo, Limpar filtro.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Buscar outra</button>",
+      "css": ".ds-btn-secondary { min-height: 44px; padding: 0 16px; border: 1px solid #2a2e36; border-radius: 10px; background: #1b1e24; color: #edeff2; font: 400 1rem system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { border-color: #a3a9b3; } .ds-btn-secondary:focus-visible { outline: 3px solid #edeff2; outline-offset: 2px; } .ds-btn-secondary:active { border-color: #a3a9b3; }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled dark slot for the card name; orange caret, ink focus ring.",
+      "html": "<label class=\"ds-label\" for=\"ds-card\">Nome da carta</label><input id=\"ds-card\" class=\"ds-input\" type=\"search\" placeholder=\"Lightning Bolt, Raio…\">",
+      "css": ".ds-label { display: block; margin-bottom: 6px; font: 400 0.8125rem system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #a3a9b3; } .ds-input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #2a2e36; border-radius: 10px; background: #1b1e24; color: #edeff2; font: 400 1.0625rem system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; caret-color: #e8642c; } .ds-input::placeholder { color: #8a909a; } .ds-input:hover { border-color: #2a2e36; } .ds-input:focus-visible { outline: 3px solid #edeff2; outline-offset: 2px; }"
+    },
+    {
+      "name": "Year Row",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Sticky guide above the binder showing the year span of pockets on screen.",
+      "html": "<p class=\"ds-span\">2024–2010</p>",
+      "css": ".ds-span { margin: 0; padding: 4px 0; background: #15171c; color: #a3a9b3; font: 400 0.8125rem system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Trade Binder Page",
+    "overview": "The edition grid is a page of a trade binder. Every printing of a card sits in its own plastic pocket on a black page, and the player finds the right one by its art and frame, then pulls it out. Everything else on screen is the binder around those pockets: a dark page, faint sleeve edges, quiet grey labels. The card art is the only colour that matters until the player commits, and then one orange marks the pulled pocket and the single action that follows it.\n\nThe surface is a tool used standing up, one-handed, under store light, so it is dense, legible and plain. The type is the device's own UI face with tabular numerals for set code, collector number and year, because those numbers are what the player compares. The world refuses the dark-scanner-with-neon look and the generic rounded-card shop grid: no glow, no gradients beyond the sleeve sheen, no tinted or overlaid art.",
+    "keyCharacteristics": [
+      "Binder-page black ground, pockets as the only repeated object.",
+      "Card art shown untinted and uncovered, always at the 63:88 card ratio.",
+      "One orange, spent only on the pulled pocket and the primary action.",
+      "The pull: a tapped pocket rises out of the page before the result opens.",
+      "Tabular numerals on every set / number / year.",
+      "Dark only for now (see Open decisions under Do's and Don'ts)."
+    ],
+    "rules": [
+      { "name": "The One Orange Rule", "body": "Pull Orange marks what the player has pulled or is about to act on, and nothing else. If an element is orange and is neither the pulled/suggested pocket nor the primary action (or its focus, selection or caret), it is wrong.", "section": "colors" },
+      { "name": "The Untouched Art Rule", "body": "Card art is never tinted, filtered, overlaid with text or badges, or cropped off its card ratio. State lives on the pocket around the art, never on the art.", "section": "colors" },
+      { "name": "The Tabular Numbers Rule", "body": "Every set code, collector number and year renders with tabular numerals so columns of pockets compare at a glance.", "section": "typography" },
+      { "name": "The Out-of-the-Pocket Rule", "body": "Only an object that has left its pocket casts a shadow. Panels, inputs, buttons and the result bar stay flat.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do put new screens on Binder-Page Black (#15171c) with Page Panel (#1b1e24) for grouped content and 1px Pocket Edge (#2a2e36) hairlines.",
+      "Do show card art untinted and uncovered at 63:88, with state carried by the pocket border and lift.",
+      "Do keep every touch target at least 44px, and the primary action at 56px in the fixed bottom bar.",
+      "Do set set codes, collector numbers and years in tabular numerals.",
+      "Do reflow grids by whole pockets (`minmax(min(30%, 160px), 1fr)`), never by shrinking art below legibility.",
+      "Do honour reduced motion by dropping transforms and shadows and keeping only the border change.",
+      "Do keep Muted at #a3a9b3 or lighter on the panel."
+    ],
+    "donts": [
+      "Don't use Pull Orange (#e8642c) for anything except the pulled/suggested pocket, the primary action, and their focus, selection and caret.",
+      "Don't tint, filter, crop or overlay card art, or place badges on it.",
+      "Don't add glow, neon or decorative gradients; the sleeve sheen is the only gradient.",
+      "Don't give shadows to panels, inputs or buttons; only a pulled pocket and the result print lift.",
+      "Don't use white text on Pull Orange; use Pull Ink (#15171c)."
+    ]
+  }
+}

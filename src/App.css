@@ -1,17 +1,20 @@
-.home {
-  box-sizing: border-box;
-  max-width: 40rem;
+.app-header {
+  max-width: 64rem;
   margin: 0 auto;
-  padding: 2rem 1.25rem;
-  text-align: center;
+  padding: 12px 12px 0;
 }
 
-.home h1 {
-  margin: 0 0 1rem;
-  font-size: clamp(2rem, 8vw, 3rem);
+.app-header h1 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #a3a9b3;
 }
 
-.home .status {
-  opacity: 0.7;
-  font-size: 0.9rem;
+.app-footer {
+  max-width: 64rem;
+  margin: 24px auto 0;
+  padding: 0 12px 120px;
+  font-size: 0.75rem;
+  color: #a3a9b3;
 }

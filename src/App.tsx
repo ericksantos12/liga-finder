@@ -1,12 +1,19 @@
 import './App.css'
+import { EditionPicker } from './features/edition-picker/EditionPicker'
 
 function App() {
   return (
-    <main className="home">
-      <h1>Liga-finder</h1>
-      <p>Aponte a câmera para uma carta de Magic e vá direto para a edição certa no LigaMagic.</p>
-      <p className="status">Em construção — scanner chegando em breve.</p>
-    </main>
+    <>
+      <header className="app-header">
+        <h1>Liga-finder</h1>
+      </header>
+      <main>
+        <EditionPicker />
+      </main>
+      <footer className="app-footer">
+        Não afiliado ao LigaMagic nem à Wizards of the Coast. Dados de cartas: Scryfall.
+      </footer>
+    </>
   )
 }
 

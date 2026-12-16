@@ -8,8 +8,14 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Liga-finder' })).toBeInTheDocument()
   })
 
-  it('explains what the app does in Portuguese', () => {
+  it('explains what the app does in Portuguese and opens on the card search', () => {
     render(<App />)
-    expect(screen.getByText(/edição certa no LigaMagic/i)).toBeInTheDocument()
+    expect(screen.getByText(/achar a edição certa/i)).toBeInTheDocument()
+    expect(screen.getByLabelText('Nome da carta')).toBeInTheDocument()
+  })
+
+  it('states it is not affiliated with LigaMagic', () => {
+    render(<App />)
+    expect(screen.getByText(/não afiliado ao ligamagic/i)).toBeInTheDocument()
   })
 })

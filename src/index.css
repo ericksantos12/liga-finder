@@ -6,16 +6,15 @@
     Roboto,
     sans-serif;
   line-height: 1.5;
-  color-scheme: light dark;
-  color: #1a1a1a;
-  background-color: #fafafa;
+  /* Binder-page black: the whole app sits on the trade-binder page (see F7 design). */
+  color-scheme: dark;
+  color: #edeff2;
+  background-color: #15171c;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color: #f2f2f2;
-    background-color: #121212;
-  }
+::selection {
+  background: #e8642c;
+  color: #15171c;
 }
 
 *,

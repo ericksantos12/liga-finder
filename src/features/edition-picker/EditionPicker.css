@@ -1,0 +1,280 @@
+.picker {
+  --page: #15171c;
+  --panel: #1b1e24;
+  --pocket-edge: #2a2e36;
+  --ink: #edeff2;
+  --muted: #a3a9b3;
+  --pull: #e8642c;
+  --pull-ink: #15171c;
+  --radius: 6px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 12px calc(96px + env(safe-area-inset-bottom));
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.picker-search {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 12px 0;
+  background: var(--page);
+}
+
+.picker-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.picker-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--pocket-edge);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  caret-color: var(--pull);
+}
+
+.picker-input::placeholder {
+  color: #8a909a;
+}
+
+.picker-input--small {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.picker-input:focus-visible,
+.btn-secondary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Orange stays for the pulled pocket and the primary action only. */
+.pocket:focus-visible,
+.btn-primary:focus-visible {
+  outline: 3px solid var(--pull);
+  outline-offset: 2px;
+}
+
+.picker-note,
+.picker-error {
+  margin: 0;
+  color: var(--muted);
+}
+
+.picker-note p,
+.picker-error p {
+  margin: 0 0 12px;
+}
+
+.picker-error {
+  color: var(--ink);
+}
+
+.picker-title {
+  margin: 8px 0 0;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.picker-sub {
+  margin: 2px 0 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.picker-span {
+  /* Pinned under the sticky search block (12px + label line + 6px + 48px input + 12px). */
+  position: sticky;
+  top: calc(78px + 1.21875rem);
+  z-index: 1;
+  margin: 8px 0 0;
+  padding: 4px 0;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* The binder page: whole pockets only, three across on phones. */
+.binder {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(30%, 160px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.pocket {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px;
+  border: 1px solid var(--pocket-edge);
+  border-radius: 4px;
+  /* Sleeve sheen: light catching the top edge of the plastic. */
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 30%);
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms;
+}
+
+/* Signature move: the print slides out of its pocket. */
+.pocket:focus-visible,
+.pocket:active,
+.pocket[data-pulled],
+.pocket[aria-current='true'] {
+  transform: translateY(-6px);
+  border-color: var(--pull);
+  box-shadow: 0 10px 18px rgb(0 0 0 / 0.5);
+}
+
+@media (hover: hover) {
+  .pocket:hover {
+    transform: translateY(-6px);
+    border-color: var(--pull);
+    box-shadow: 0 10px 18px rgb(0 0 0 / 0.5);
+  }
+}
+
+.pocket img,
+.pocket-noart {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 63 / 88;
+  border-radius: 4px;
+  background: #22252c;
+}
+
+.pocket-noart {
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+}
+
+.pocket-meta {
+  display: grid;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One line each, so a long collector number never hides the year. */
+.pocket-meta > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pocket-meta b {
+  color: var(--ink);
+}
+
+.picker-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.result-art {
+  /* Height-bound so the actions stay above the fixed primary button on short phones. */
+  width: auto;
+  height: min(44dvh, 446px);
+  aspect-ratio: 488 / 680;
+  border-radius: 14px;
+  box-shadow: 0 16px 32px rgb(0 0 0 / 0.55);
+}
+
+.result-set {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-set b {
+  color: var(--ink);
+}
+
+.result-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.btn-secondary {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--pocket-edge);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  border-color: var(--muted);
+}
+
+.result-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+  background: var(--page);
+  border-top: 1px solid var(--pocket-edge);
+}
+
+.btn-primary {
+  max-width: 40rem;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  border-radius: 12px;
+  background: var(--pull);
+  color: var(--pull-ink);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pocket {
+    transition: border-color 180ms;
+  }
+
+  .pocket:hover,
+  .pocket:focus-visible,
+  .pocket:active,
+  .pocket[data-pulled],
+  .pocket[aria-current='true'] {
+    transform: none;
+    box-shadow: none;
+  }
+}
