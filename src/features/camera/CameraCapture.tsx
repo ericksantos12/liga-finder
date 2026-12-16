@@ -243,8 +243,9 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
         ref={fileRef}
         className="visually-hidden"
         type="file"
+        // no `capture`: it would open the camera directly; without it the phone offers its camera
+        // and the gallery, so a photo taken earlier can be used too
         accept="image/*"
-        capture="environment"
         aria-label="Foto da carta"
         tabIndex={-1}
         onChange={(e) => readPhoto(e.currentTarget)}

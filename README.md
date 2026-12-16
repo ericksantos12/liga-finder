@@ -36,7 +36,7 @@ O **Liga-finder** é um PWA que abre a câmera, lê o rodapé da carta (sigla da
 
 **Diferenciais pretendidos:** edição exata (não só o nome), iOS + Android via link, sem login e sem anúncios, suporte a cartas em português.
 
-> ⚠️ **Status:** em desenvolvimento. A base (link do LigaMagic, cliente Scryfall e leitura do rodapé) existe; câmera e reconhecimento ainda não — veja o [Roadmap](#roadmap).
+> ⚠️ **Status:** em desenvolvimento. Já funciona a busca manual (nome → edição → LigaMagic) e a leitura da carta pela câmera ou por foto (nome e rodapé via OCR). Falta ligar a leitura à busca (F6) — veja o [Roadmap](#roadmap).
 
 ## 🏁 Primeiros passos <a name = "getting_started"></a>
 
@@ -100,10 +100,10 @@ Cada item é uma especificação independente, entregue em um PR pequeno. Visão
 - [x] [F1 — Link do LigaMagic com edição](docs/specs/F1-ligamagic-link.md)
 - [x] [F2 — Cliente Scryfall](docs/specs/F2-scryfall-client.md)
 - [x] [F3 — Parser do rodapé (coleção + número)](docs/specs/F3-collector-parser.md)
-- [ ] [F7 — Busca manual e seletor de edição](docs/specs/F7-edition-picker.md)
-- [ ] [F4 — Câmera](docs/specs/F4-camera.md)
-- [ ] [F5 — OCR](docs/specs/F5-ocr.md)
-- [ ] [F6 — Orquestrador de reconhecimento](docs/specs/F6-recognition.md)
+- [x] [F7 — Busca manual e seletor de edição](docs/specs/F7-edition-picker.md)
+- [x] [F4 — Câmera](docs/specs/F4-camera.md) — falta teste manual em celular real
+- [ ] [F5 — OCR](docs/specs/F5-ocr.md) — implementado (câmera com guia; foto com detecção da carta e ajuste dos cantos); falta o golden set de ≥30 fotos reais e medir no celular
+- [ ] [F6 — Orquestrador de reconhecimento](docs/specs/F6-recognition.md) — **próximo**
 - [ ] [F8 — PWA instalável](docs/specs/F8-pwa.md)
 
 **Pós-MVP:** scan em lote, exportação para a coleção do LigaMagic, histórico de visita à loja, reconhecimento offline por imagem para cartas antigas.
