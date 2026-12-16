@@ -217,21 +217,6 @@
   justify-content: center;
 }
 
-.btn-secondary {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--control-edge);
-  border-radius: 10px;
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.btn-secondary:hover {
-  border-color: var(--muted);
-}
-
 .result-bar {
   position: fixed;
   inset: auto 0 0;
@@ -295,13 +280,4 @@
 .picker-title:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 4px;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

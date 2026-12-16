@@ -20,13 +20,13 @@
   line-height: 1.5;
   /* Binder-page black: the whole app sits on the trade-binder page (see F7 design). */
   color-scheme: dark;
-  color: #edeff2;
-  background-color: #15171c;
+  color: var(--ink);
+  background-color: var(--page);
 }
 
 ::selection {
-  background: #e8642c;
-  color: #15171c;
+  background: var(--pull);
+  color: var(--pull-ink);
 }
 
 *,
@@ -38,4 +38,29 @@
 body {
   margin: 0;
   min-height: 100dvh;
+}
+
+/* Shared controls (search, camera, header). */
+.btn-secondary {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--control-edge);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  border-color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

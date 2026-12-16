@@ -1,6 +1,6 @@
 # F4 — Câmera e captura
 
-**Status:** aprovado · a implementar · **Depende de:** F0
+**Status:** implementado · falta teste manual em aparelho real · **Depende de:** F0
 
 ## Objetivo
 Tela de câmera com moldura-guia que captura um frame e entrega recortes da carta.
@@ -15,8 +15,15 @@ Tela de câmera com moldura-guia que captura um frame e entrega recortes da cart
 - Saída: `{ full: Blob, collectorRegion: Blob, nameRegion: Blob }` — regiões relativas à moldura (rodapé esquerdo ~ 0–45% largura, 92–100% altura; nome ~ 5–75% largura, 3–9% altura). Ajustar com fotos reais.
 
 ## Critérios de aceite
-- [ ] Unit: `cropRegions(frame, frameRect)` retorna retângulos corretos para frames de tamanhos diferentes (puro, testável).
-- [ ] Unit (RTL + mock `mediaDevices`): cada estado renderiza a UI certa; tracks são paradas no unmount.
-- [ ] E2E Chromium com `--use-fake-device-for-media-stream --use-file-for-fake-video-capture=e2e/assets/card.y4m`: captura gera imagem não vazia.
-- [ ] E2E: permissão negada → mostra botão de fallback de arquivo; upload de `fixtures/cards/*.jpg` segue o fluxo.
+- [x] Unit: `cropRegions(frame, frameRect)` retorna retângulos corretos para frames de tamanhos diferentes (puro, testável).
+- [x] Unit (RTL + mock `mediaDevices`): cada estado renderiza a UI certa; tracks são paradas no unmount.
+- [x] E2E Chromium com `--use-fake-device-for-media-stream --use-file-for-fake-video-capture=e2e/assets/card.y4m`: captura gera imagem não vazia.
+- [x] E2E: permissão negada → mostra botão de fallback de arquivo; upload de `e2e/assets/card.jpg` (sintético) segue o fluxo.
 - [ ] Manual (checklist no PR): testado em 1 Android Chrome e 1 iPhone Safari reais via URL do Pages.
+
+## Notas de implementação (2026-12-16)
+- Fixtures do e2e são sintéticas (`e2e/assets/card.y4m`, `card.jpg`, geradas com ffmpeg); fotos reais de cartas entram na F5.
+- Regiões de nome/rodapé são estimativas (`src/features/camera/crop.ts`); ajustar com fotos reais na F5.
+- Foto enviada é recortada pela moldura centralizada (sem guia na câmera nativa); a F5 pode detectar a carta.
+- Até a F5, a captura mostra a prévia dos recortes e leva para a busca pelo nome.
+

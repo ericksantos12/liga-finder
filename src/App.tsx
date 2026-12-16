@@ -6,17 +6,19 @@ import type { Capture } from './features/camera/capture'
 import { EditionPicker } from './features/edition-picker/EditionPicker'
 
 type Screen =
-  { name: 'search'; focus?: boolean } | { name: 'camera' } | { name: 'preview'; capture: Capture }
+  | { name: 'search'; focus?: 'name' | 'scan' }
+  | { name: 'camera' }
+  | { name: 'preview'; capture: Capture }
 
 function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'search' })
-  const toSearch = (focus = false) => setScreen({ name: 'search', focus })
+  const toSearch = (focus: 'name' | 'scan') => setScreen({ name: 'search', focus })
 
   if (screen.name === 'camera') {
     return (
       <CameraCapture
         onCapture={(capture) => setScreen({ name: 'preview', capture })}
-        onCancel={() => toSearch()}
+        onCancel={() => toSearch('scan')}
       />
     )
   }
@@ -29,6 +31,8 @@ function App() {
           <button
             type="button"
             className="btn-secondary"
+            // Back from the camera: focus returns to where the user left.
+            autoFocus={screen.focus === 'scan'}
             onClick={() => setScreen({ name: 'camera' })}
           >
             Escanear carta
@@ -40,10 +44,10 @@ function App() {
           <CapturePreview
             capture={screen.capture}
             onRetry={() => setScreen({ name: 'camera' })}
-            onDone={() => toSearch(true)}
+            onDone={() => toSearch('name')}
           />
         ) : (
-          <EditionPicker autoFocus={screen.focus} />
+          <EditionPicker autoFocus={screen.focus === 'name'} />
         )}
       </main>
       <footer className="app-footer">

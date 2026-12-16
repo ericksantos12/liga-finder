@@ -3,7 +3,7 @@ import { cropToBlobs, type Capture } from './capture'
 import { guideRect, viewToFrame } from './crop'
 import './CameraCapture.css'
 
-type Status = 'requesting' | 'active' | 'denied' | 'unsupported' | 'error'
+type Status = 'requesting' | 'active' | 'denied' | 'unsupported' | 'error' | 'bad-image'
 
 const CONSTRAINTS: MediaStreamConstraints = {
   video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
@@ -12,6 +12,14 @@ const CONSTRAINTS: MediaStreamConstraints = {
 
 const hasCamera = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
+const MESSAGES: Record<Exclude<Status, 'active'>, string> = {
+  requesting: 'Pedindo acesso à câmera…',
+  denied: 'Sem acesso à câmera. Libere nas configurações do navegador ou use uma foto da carta.',
+  unsupported: 'Este navegador não abre a câmera aqui. Use uma foto da carta.',
+  error: 'Não foi possível abrir a câmera.',
+  'bad-image': 'Não foi possível usar essa imagem. Tente de novo ou use outra foto.',
+}
+
 type Props = { onCapture: (capture: Capture) => void; onCancel: () => void }
 
 export function CameraCapture({ onCapture, onCancel }: Props) {
@@ -19,9 +27,12 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
   const [attempt, setAttempt] = useState(0)
   const [torch, setTorch] = useState<boolean | null>(null) // null: not supported
   const [busy, setBusy] = useState(false)
+  const sectionRef = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const trackRef = useRef<MediaStreamTrack | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => sectionRef.current?.focus(), [])
 
   useEffect(() => {
     if (!hasCamera()) return
@@ -33,13 +44,11 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
         if (closed) return s.getTracks().forEach((t) => t.stop())
         const [track] = s.getVideoTracks()
         trackRef.current = track ?? null
+        // iOS ends the track when the tab goes to the background; offer a retry instead of a frozen frame.
+        track?.addEventListener?.('ended', () => setStatus('error'))
         const caps = (track?.getCapabilities?.() ?? {}) as { torch?: boolean }
         setTorch(caps.torch ? false : null)
-        const video = videoRef.current
-        if (video) {
-          video.srcObject = s
-          video.play().catch(() => {})
-        }
+        if (videoRef.current) videoRef.current.srcObject = s
         setStatus('active')
       },
       (e: unknown) => {
@@ -55,7 +64,14 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
     }
   }, [attempt])
 
+  // Play once visible: WebKit refuses to start inline video while it is hidden.
+  useEffect(() => {
+    // Older WebKit returns undefined instead of a promise.
+    if (status === 'active') Promise.resolve(videoRef.current?.play()).catch(() => {})
+  }, [status])
+
   function retry() {
+    if (!hasCamera()) return setStatus('unsupported')
     setStatus('requesting')
     setAttempt((n) => n + 1)
   }
@@ -78,87 +94,51 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
     try {
       onCapture(await cropToBlobs(video, frame, card))
     } catch {
-      setStatus('error')
+      setStatus('bad-image')
     } finally {
       setBusy(false)
     }
   }
 
-  async function readPhoto(file: File | undefined) {
+  async function readPhoto(input: HTMLInputElement) {
+    const file = input.files?.[0]
+    input.value = '' // picking the same file again must fire change
     if (!file) return
     setBusy(true)
+    let image: ImageBitmap | null = null
     try {
-      const image = await createImageBitmap(file)
+      image = await createImageBitmap(file, { imageOrientation: 'from-image' })
       const frame = { width: image.width, height: image.height }
+      // shortcut: a photo has no on-screen guide, so the centred guide is assumed; F5 may detect the card.
       onCapture(await cropToBlobs(image, frame, guideRect(frame)))
-      image.close()
     } catch {
-      setStatus('error')
+      setStatus('bad-image')
     } finally {
+      image?.close()
       setBusy(false)
     }
   }
 
-  const photoButton = (
-    <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>
-      Escolher foto
-    </button>
-  )
+  const live = status === 'active'
 
   return (
-    <section className="camera" aria-label="Escanear carta" aria-busy={busy}>
+    <section
+      ref={sectionRef}
+      className="camera"
+      aria-label="Escanear carta"
+      aria-busy={busy}
+      tabIndex={-1}
+    >
       <div className="camera-stage">
-        <video
-          ref={videoRef}
-          className="camera-video"
-          playsInline
-          muted
-          hidden={status !== 'active'}
-        />
-        {status === 'active' ? (
+        <video ref={videoRef} className="camera-video" autoPlay playsInline muted hidden={!live} />
+        {live && (
           <>
             <div className="camera-guide" data-testid="card-guide" aria-hidden="true" />
             <p className="camera-hint">Enquadre a carta inteira na moldura</p>
-          </>
-        ) : (
-          <div className="camera-message">
-            {status === 'requesting' && <p role="status">Pedindo acesso à câmera…</p>}
-            {status === 'denied' && (
-              <p role="alert">
-                Sem acesso à câmera. Libere nas configurações do navegador ou use uma foto da carta.
-              </p>
-            )}
-            {status === 'unsupported' && (
-              <p role="alert">Este navegador não abre a câmera aqui. Use uma foto da carta.</p>
-            )}
-            {status === 'error' && (
-              <>
-                <p role="alert">Não foi possível abrir a câmera.</p>
-                <button type="button" className="btn-secondary" onClick={retry}>
-                  Tentar de novo
-                </button>
-              </>
-            )}
-            {status !== 'requesting' && photoButton}
-          </div>
-        )}
-      </div>
-
-      <div className="camera-bar">
-        <button type="button" className="btn-secondary" onClick={onCancel}>
-          Voltar
-        </button>
-        {status === 'active' && (
-          <>
-            <button type="button" className="camera-shutter" onClick={capture} disabled={busy}>
-              Capturar
-            </button>
-            {torch === null ? (
-              photoButton
-            ) : (
+            {torch !== null && (
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary camera-torch"
                 aria-pressed={torch}
                 onClick={toggleTorch}
               >
@@ -166,6 +146,30 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
               </button>
             )}
           </>
+        )}
+        <div className="camera-message" hidden={live}>
+          <p role={status === 'requesting' ? 'status' : 'alert'}>{live ? '' : MESSAGES[status]}</p>
+          {(status === 'error' || (status === 'bad-image' && hasCamera())) && (
+            <button type="button" className="btn-secondary" onClick={retry}>
+              Tentar de novo
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="camera-bar">
+        <button type="button" className="btn-secondary" onClick={onCancel}>
+          Voltar
+        </button>
+        {live && (
+          <button type="button" className="camera-shutter" onClick={capture} disabled={busy}>
+            Capturar
+          </button>
+        )}
+        {status !== 'requesting' && (
+          <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>
+            Usar foto
+          </button>
         )}
       </div>
 
@@ -177,7 +181,7 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
         capture="environment"
         aria-label="Foto da carta"
         tabIndex={-1}
-        onChange={(e) => readPhoto(e.target.files?.[0])}
+        onChange={(e) => readPhoto(e.currentTarget)}
       />
     </section>
   )

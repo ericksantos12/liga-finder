@@ -38,4 +38,18 @@ test('captures a frame and shows the cropped card and regions', async ({ page })
 
   await expect(page.getByRole('heading', { name: 'Carta capturada' })).toBeVisible()
   await expectImagesLoaded(page)
+  // The guide is centred on the card drawn in card.y4m (red #b03a2e), so the crop's centre is red.
+  const [r, g, b] = await page
+    .getByRole('img', { name: 'Carta capturada' })
+    .evaluate((img: HTMLImageElement) => {
+      const c = document.createElement('canvas')
+      c.width = img.naturalWidth
+      c.height = img.naturalHeight
+      const ctx = c.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      return [...ctx.getImageData(c.width >> 1, c.height >> 1, 1, 1).data]
+    })
+  expect(r).toBeGreaterThan(140)
+  expect(g).toBeLessThan(100)
+  expect(b).toBeLessThan(100)
 })

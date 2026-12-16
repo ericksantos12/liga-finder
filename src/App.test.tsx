@@ -45,14 +45,15 @@ describe('App', () => {
     expect(screen.queryByLabelText('Nome da carta')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
     expect(screen.getByLabelText('Nome da carta')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Escanear carta' })).toHaveFocus()
   })
 
-  it('shows the captured card and its regions, then goes to the name search', () => {
+  it('shows the captured card and its regions, then goes to the name search', async () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Escanear carta' }))
     fireEvent.click(screen.getByRole('button', { name: 'Capturar' }))
-    expect(screen.getByRole('heading', { name: 'Carta capturada' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Carta capturada' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Carta capturada' })).toHaveFocus()
+    expect(await screen.findByRole('img', { name: 'Carta capturada' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Recorte do nome' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Recorte do rodapé' })).toBeInTheDocument()
 

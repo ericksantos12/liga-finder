@@ -23,7 +23,7 @@ test('permission denied offers a photo, and the photo goes through', async ({ pa
   await page.getByRole('button', { name: 'Escanear carta' }).click()
 
   await expect(page.getByText(/sem acesso à câmera/i)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Escolher foto' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Usar foto' })).toBeVisible()
   await page.getByLabel('Foto da carta').setInputFiles(path.join(assets, 'card.jpg'))
 
   await expect(page.getByRole('heading', { name: 'Carta capturada' })).toBeVisible()
