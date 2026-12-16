@@ -16,8 +16,24 @@ const DEBOUNCE_MS = 300
 const PULL_MS = 180
 const year = (c: Card) => c.released_at.slice(0, 4)
 const images = (c: Card) => c.image_uris ?? c.card_faces?.[0]?.image_uris
+const MIN_CHARS = 3
+// Starts with the visible pocket text so voice control ("SLC 114") matches (WCAG 2.5.3).
 const printLabel = (c: Card) =>
-  `${c.set_name} (${c.set.toUpperCase()}) nº ${c.collector_number}, ${year(c)}`
+  `${c.set.toUpperCase()} ${c.collector_number} · ${year(c)}, ${c.set_name}`
+const noZeros = (s: string) => s.replace(/^0+(?=\d)/, '')
+// Every word must match the set code, collection name, year or collector number ("M11 0149").
+const matchesFilter = (c: Card, filter: string) =>
+  filter
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every(
+      (t) =>
+        c.set.toLowerCase().includes(t) ||
+        c.set_name.toLowerCase().includes(t) ||
+        year(c) === t ||
+        noZeros(c.collector_number.toLowerCase()) === noZeros(t),
+    )
 
 export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
   const [query, setQuery] = useState('')
@@ -30,18 +46,28 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
   const [pulled, setPulled] = useState<string | null>(null)
   const [namePt, setNamePt] = useState<string | undefined>()
   const [inView, setInView] = useState<string | null>(null)
+  const [suggestions, setSuggestions] = useState<string[]>([])
+  const [lastPicked, setLastPicked] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const queryRef = useRef(query)
+  useEffect(() => {
+    queryRef.current = query
+  }, [query])
+  const resultTitleRef = useRef<HTMLHeadingElement>(null)
   const binderRef = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
     const name = query.trim()
-    if (!name) return
+    if (name.length < MIN_CHARS) return
     let stale = false
     const timer = setTimeout(async () => {
       try {
         const found = await client.getCardByFuzzyName(name)
         if (stale) return
         if (!found) {
+          const names = await client.suggestNames(name).catch(() => [])
+          if (stale) return
+          setSuggestions(names)
           setStatus('notfound')
           return
         }
@@ -61,9 +87,7 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
   }, [query, attempt, client])
 
   const shown = useMemo(() => {
-    const f = filter.trim().toLowerCase()
-    const match = (c: Card) =>
-      !f || c.set.toLowerCase().includes(f) || c.set_name.toLowerCase().includes(f) || year(c) === f
+    const match = (c: Card) => matchesFilter(c, filter)
     const suggested = prints.filter((c) => c.id === suggestedPrintId)
     return [...suggested, ...prints.filter((c) => c.id !== suggestedPrintId)].filter(match)
   }, [prints, filter, suggestedPrintId])
@@ -105,14 +129,27 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
     }
   }, [selected, client])
 
+  // Keyboard and screen-reader users land on the step they just opened (WCAG 2.4.3).
+  useEffect(() => {
+    if (selected) {
+      resultTitleRef.current?.focus({ preventScroll: true })
+      resultTitleRef.current?.closest('section')?.scrollIntoView?.({ block: 'start' })
+    } else if (lastPicked)
+      binderRef.current?.querySelector<HTMLElement>(`[data-print="${lastPicked}"]`)?.focus()
+  }, [selected, lastPicked])
+
   function pick(c: Card) {
+    // The dimmed grid belongs to the previous search; never open it while a new one loads.
+    if (status !== 'ready') return
+    setLastPicked(c.id)
+    const pickedFor = query
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     setPulled(c.id)
     setTimeout(
       () => {
         setPulled(null)
         setNamePt(undefined)
-        setSelected(c)
+        if (queryRef.current === pickedFor) setSelected(c)
       },
       reduce ? 0 : PULL_MS,
     )
@@ -121,8 +158,9 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
   function search(text: string) {
     setQuery(text)
     setSelected(null)
+    setLastPicked(null)
     setFilter('')
-    setStatus(text.trim() ? 'loading' : 'idle')
+    setStatus(text.trim().length >= MIN_CHARS ? 'loading' : 'idle')
   }
 
   function retry() {
@@ -131,6 +169,7 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
   }
 
   function newSearch() {
+    setCard(null)
     search('')
     inputRef.current?.focus()
   }
@@ -165,9 +204,24 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
         </p>
       )}
       {status === 'notfound' && (
-        <p className="picker-note" role="status">
-          Nenhuma carta encontrada. Confira a grafia.
-        </p>
+        <div className="picker-note" role="status">
+          {suggestions.length > 0 ? (
+            <>
+              <p>Nenhuma carta com esse nome. Você quis dizer:</p>
+              <ul className="picker-suggestions">
+                {suggestions.map((name) => (
+                  <li key={name}>
+                    <button type="button" className="btn-secondary" onClick={() => search(name)}>
+                      {name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p>Nenhuma carta encontrada. Confira a grafia.</p>
+          )}
+        </div>
       )}
       {status === 'error' && (
         <div className="picker-error" role="alert">
@@ -178,8 +232,13 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
         </div>
       )}
 
-      {status === 'ready' && card && !selected && (
-        <section className="picker-editions" aria-labelledby="card-title">
+      {(status === 'ready' || status === 'loading') && card && !selected && (
+        <section
+          className="picker-editions"
+          aria-labelledby="card-title"
+          aria-busy={status === 'loading'}
+          inert={status === 'loading'}
+        >
           <h2 id="card-title" className="picker-title">
             {card.name}
           </h2>
@@ -199,7 +258,7 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
             onChange={(e) => setFilter(e.target.value)}
           />
           {shown.length === 0 ? (
-            <div className="picker-note">
+            <div className="picker-note" role="status">
               <p>Nenhuma edição com esse filtro.</p>
               <button type="button" className="btn-secondary" onClick={() => setFilter('')}>
                 Limpar filtro
@@ -207,7 +266,8 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
             </div>
           ) : (
             <>
-              <p className="picker-span" aria-label={`Anos listados: ${span}`}>
+              <p className="picker-span">
+                <span className="visually-hidden">Anos à vista: </span>
                 {span}
               </p>
               <ul className="binder" aria-label="Edições" ref={binderRef}>
@@ -218,6 +278,7 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
                       className="pocket"
                       aria-label={printLabel(c)}
                       aria-current={c.id === suggestedPrintId ? 'true' : undefined}
+                      data-print={c.id}
                       data-pulled={pulled === c.id || undefined}
                       onClick={() => pick(c)}
                     >
@@ -235,7 +296,7 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
                       <span className="pocket-meta">
                         <b>{c.set.toUpperCase()}</b>
                         <span>
-                          {c.collector_number} · {year(c)}
+                          {c.collector_number} <span className="pocket-year">· {year(c)}</span>
                         </span>
                       </span>
                     </button>
@@ -258,7 +319,7 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
               height={680}
             />
           )}
-          <h2 id="result-title" className="picker-title">
+          <h2 id="result-title" className="picker-title" ref={resultTitleRef} tabIndex={-1}>
             {selected.name}
           </h2>
           {namePt && <p className="picker-sub">{namePt}</p>}

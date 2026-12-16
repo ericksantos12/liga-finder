@@ -18,6 +18,8 @@ export interface ScryfallClient {
   getCardBySetNumber(set: string, number: string, lang?: CardLang): Promise<Card | null>
   getCardByFuzzyName(name: string): Promise<Card | null>
   listPrints(oracleId: string): Promise<Card[]>
+  /** Up to 4 card names that start like `name`, for "did you mean". */
+  suggestNames(name: string): Promise<string[]>
 }
 
 interface RawList {
@@ -156,14 +158,25 @@ export function createScryfallClient(options: ScryfallClientOptions = {}): Scryf
   }
 
   async function getCardByFuzzyName(name: string) {
-    const direct = await getCard(endpoint('/cards/named', { fuzzy: name }))
-    if (direct) return direct
-
-    const [match] = await searchCards(
-      endpoint('/cards/search', { q: `!"${name}" lang:pt`, include_multilingual: 'true' }),
+    // Exact name in any language first: fuzzy always finds *some* English card ("Raio" → a Samurai).
+    const wanted = name.replace(/"/g, '').trim().toLowerCase()
+    const hits = await searchCards(
+      endpoint('/cards/search', { q: `!"${wanted}"`, include_multilingual: 'true' }),
     )
-    if (!match || match.lang === 'en') return match ?? null
-    return (await getCardBySetNumber(match.set, match.collector_number, 'en')) ?? match
+    // "!name" also hits cards with a face of that name ("Emeritus of Conflict // Lightning Bolt").
+    const match = hits.find(
+      (c) => c.name.toLowerCase() === wanted || c.printed_name?.toLowerCase() === wanted,
+    )
+    if (match?.lang === 'en') return match
+    if (match) return (await getCardBySetNumber(match.set, match.collector_number, 'en')) ?? match
+    return getCard(endpoint('/cards/named', { fuzzy: name }))
+  }
+
+  async function suggestNames(name: string) {
+    const raw = (await getJson(endpoint('/cards/autocomplete', { q: name }))) as {
+      data: string[]
+    } | null
+    return raw?.data.slice(0, 4) ?? []
   }
 
   async function listPrints(oracleId: string) {
@@ -173,7 +186,7 @@ export function createScryfallClient(options: ScryfallClientOptions = {}): Scryf
     return cards.sort((a, b) => b.released_at.localeCompare(a.released_at))
   }
 
-  return { getCardBySetNumber, getCardByFuzzyName, listPrints }
+  return { getCardBySetNumber, getCardByFuzzyName, listPrints, suggestNames }
 }
 
 export const scryfall = createScryfallClient()

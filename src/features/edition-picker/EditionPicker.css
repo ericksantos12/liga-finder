@@ -2,6 +2,8 @@
   --page: #15171c;
   --panel: #1b1e24;
   --pocket-edge: #2a2e36;
+  /* Control boundaries: ≥3:1 on page and panel (WCAG 1.4.11), also against glare. */
+  --control-edge: #6b717c;
   --ink: #edeff2;
   --muted: #a3a9b3;
   --pull: #e8642c;
@@ -35,7 +37,7 @@
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border: 1px solid var(--pocket-edge);
+  border: 1px solid var(--control-edge);
   border-radius: 10px;
   background: var(--panel);
   color: var(--ink);
@@ -143,7 +145,6 @@
 
 /* Signature move: the print slides out of its pocket. */
 .pocket:focus-visible,
-.pocket:active,
 .pocket[data-pulled],
 .pocket[aria-current='true'] {
   transform: translateY(-6px);
@@ -177,7 +178,8 @@
 
 .pocket-meta {
   display: grid;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--ink);
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
@@ -229,7 +231,7 @@
 .btn-secondary {
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--pocket-edge);
+  border: 1px solid var(--control-edge);
   border-radius: 10px;
   background: var(--panel);
   color: var(--ink);
@@ -271,10 +273,46 @@
 
   .pocket:hover,
   .pocket:focus-visible,
-  .pocket:active,
   .pocket[data-pulled],
   .pocket[aria-current='true'] {
     transform: none;
     box-shadow: none;
   }
+}
+
+/* Year stays muted; the set code and collector number carry the identification. */
+.pocket-year {
+  color: var(--muted);
+}
+
+.picker-editions[aria-busy='true'] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.picker-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picker-title:focus {
+  outline: none;
+}
+
+.picker-title:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

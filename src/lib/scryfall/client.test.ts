@@ -298,15 +298,19 @@ describe('cache', () => {
 })
 
 describe('getCardByFuzzyName', () => {
-  it('calls /cards/named?fuzzy=', async () => {
+  it('calls /cards/named?fuzzy= when no Portuguese card has that exact name', async () => {
     let fuzzy: string | null = null
     server.use(
+      http.get(`${BASE}/cards/search`, notFound),
       http.get(`${BASE}/cards/named`, ({ request }) => {
         fuzzy = new URL(request.url).searchParams.get('fuzzy')
         return HttpResponse.json(fuzzyBolt)
       }),
     )
-    const card = await makeClient().getCardByFuzzyName('lightning bolt')
+    vi.useFakeTimers()
+    const promise = makeClient().getCardByFuzzyName('lightning bolt')
+    await vi.runAllTimersAsync()
+    const card = await promise
     expect(fuzzy).toBe('lightning bolt')
     expect(card?.name).toBe('Lightning Bolt')
   })
@@ -329,8 +333,54 @@ describe('getCardByFuzzyName', () => {
     const promise = makeClient().getCardByFuzzyName('Raio')
     await vi.runAllTimersAsync()
     const card = await promise
-    expect(seen).toEqual(['!"Raio" lang:pt|true', 'en'])
+    expect(seen).toEqual(['!"raio"|true', 'en'])
     expect(card).toMatchObject({ name: 'Lightning Bolt', lang: 'en' })
+  })
+
+  it('tries the exact Portuguese name before fuzzy, which would match another English card', async () => {
+    // Real API: fuzzy "Raio" returns "Samurai of the Pale Curtain" (spec F7, critique F1).
+    let fuzzyCalled = false
+    server.use(
+      http.get(`${BASE}/cards/named`, () => {
+        fuzzyCalled = true
+        return HttpResponse.json(momCard)
+      }),
+      http.get(`${BASE}/cards/search`, () => HttpResponse.json(searchPtRaio)),
+      http.get(`${BASE}/cards/clb/187/en`, () => HttpResponse.json(fuzzyBolt)),
+    )
+    vi.useFakeTimers()
+    const promise = makeClient().getCardByFuzzyName('Raio')
+    await vi.runAllTimersAsync()
+    expect((await promise)?.name).toBe('Lightning Bolt')
+    expect(fuzzyCalled).toBe(false)
+  })
+
+  it('skips a card that only has a face with that name and keeps the exact match', async () => {
+    const emeritus = { ...momCard, name: 'Emeritus of Conflict // Lightning Bolt', lang: 'en' }
+    server.use(
+      http.get(`${BASE}/cards/search`, () =>
+        HttpResponse.json({ object: 'list', has_more: false, data: [emeritus, fuzzyBolt] }),
+      ),
+    )
+    vi.useFakeTimers()
+    const promise = makeClient().getCardByFuzzyName('Lightning Bolt')
+    await vi.runAllTimersAsync()
+    expect((await promise)?.name).toBe('Lightning Bolt')
+  })
+
+  it('drops double quotes so the search query stays valid', async () => {
+    let q: string | null = null
+    server.use(
+      http.get(`${BASE}/cards/search`, ({ request }) => {
+        q = new URL(request.url).searchParams.get('q')
+        return HttpResponse.json({ object: 'list', has_more: false, data: [fuzzyBolt] })
+      }),
+    )
+    vi.useFakeTimers()
+    const promise = makeClient().getCardByFuzzyName('"Lightning Bolt"')
+    await vi.runAllTimersAsync()
+    expect((await promise)?.name).toBe('Lightning Bolt')
+    expect(q).toBe('!"lightning bolt"')
   })
 
   it('returns the Portuguese card when its English counterpart is missing', async () => {
@@ -353,7 +403,7 @@ describe('getCardByFuzzyName', () => {
       ),
     )
     vi.useFakeTimers()
-    const promise = makeClient().getCardByFuzzyName('Raio')
+    const promise = makeClient().getCardByFuzzyName('lightning bolt')
     await vi.runAllTimersAsync()
     expect((await promise)?.lang).toBe('en')
   })
@@ -455,5 +505,37 @@ describe('default instance and options', () => {
     await client.getCardBySetNumber('mom', '2')
     expect(fakeFetch).toHaveBeenCalledTimes(2)
     expect(sleeps).toEqual([100])
+  })
+})
+
+describe('suggestNames', () => {
+  it('asks /cards/autocomplete and returns at most 4 names', async () => {
+    let q: string | null = null
+    server.use(
+      http.get(`${BASE}/cards/autocomplete`, ({ request }) => {
+        q = new URL(request.url).searchParams.get('q')
+        return HttpResponse.json({
+          object: 'catalog',
+          total_values: 5,
+          data: ['Bolt Bend', 'Boltwave', 'Bolt Hound', 'Boltbender', 'Bolt of Keranos'],
+        })
+      }),
+    )
+    expect(await makeClient().suggestNames('Bolt')).toEqual([
+      'Bolt Bend',
+      'Boltwave',
+      'Bolt Hound',
+      'Boltbender',
+    ])
+    expect(q).toBe('Bolt')
+  })
+
+  it('returns an empty list when nothing matches', async () => {
+    server.use(
+      http.get(`${BASE}/cards/autocomplete`, () =>
+        HttpResponse.json({ object: 'catalog', total_values: 0, data: [] }),
+      ),
+    )
+    expect(await makeClient().suggestNames('Lightnig Bolt')).toEqual([])
   })
 })

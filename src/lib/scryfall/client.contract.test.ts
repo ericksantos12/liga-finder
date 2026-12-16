@@ -21,6 +21,16 @@ describe.skipIf(import.meta.env.MODE !== 'contract' && !import.meta.env.SCRYFALL
       expect(card?.image_uris?.normal).toMatch(/^https:\/\//)
     })
 
+    it('resolves the Portuguese name "Raio" to Lightning Bolt, not a fuzzy English match', async () => {
+      expect((await client.getCardByFuzzyName('Raio'))?.name).toBe('Lightning Bolt')
+    })
+
+    it('suggests names for an ambiguous query', async () => {
+      const names = await client.suggestNames('Bolt')
+      expect(names.length).toBeGreaterThan(0)
+      expect(names.length).toBeLessThanOrEqual(4)
+    })
+
     it('lists prints of Lightning Bolt across multiple pages', async () => {
       const card = await client.getCardByFuzzyName('lightning bolt')
       const prints = await client.listPrints(card?.oracle_id ?? '')

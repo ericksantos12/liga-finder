@@ -39,12 +39,12 @@ fixtures/cards/   # fotos reais para golden tests (F5)
 `dev`, `build`, `preview`, `lint`, `typecheck`, `test` (vitest run), `test:watch`, `test:coverage`, `e2e`, `format`.
 
 ## Critérios de aceite
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e` passam localmente.
-- [ ] Um teste unitário de exemplo e um teste e2e ("página carrega e mostra título Liga-finder") existem e passam.
-- [ ] PR no GitHub dispara `ci.yml`; todos os jobs verdes.
-- [ ] Push em `main` publica no GitHub Pages; URL HTTPS abre o app no celular.
-- [ ] Branch protection em `main`: exige `ci` verde (configurado pelo usuário no GitHub).
-- [ ] CLAUDE.md atualizado com estrutura e comandos.
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e` passam localmente.
+- [x] Um teste unitário de exemplo e um teste e2e ("página carrega e mostra título Liga-finder") existem e passam.
+- [x] PR no GitHub dispara `ci.yml`; todos os jobs verdes.
+- [x] Push em `main` publica no GitHub Pages; URL HTTPS abre o app no celular.
+- [x] Branch protection em `main`: exige `ci` verde (configurado pelo usuário no GitHub).
+- [x] CLAUDE.md atualizado com estrutura e comandos.
 
 ## Notas de implementação
 

@@ -24,6 +24,6 @@ parseCollectorLine(ocrText: string): { set: string; number: string; lang?: strin
 - Retorna `null` se não achar sigla + número.
 
 ## Critérios de aceite (tabela de casos — teste parametrizado `it.each`)
-- [ ] ≥25 casos de texto, incluindo: formato limpo, `/total`, zeros à esquerda, `O` no lugar de `0`, ruído extra (texto do artista/copyright), foil, idiomas PT/EN, siglas de 4 letras, lixo total → `null`.
+- [x] ≥25 casos de texto, incluindo: formato limpo, `/total`, zeros à esquerda, `O` no lugar de `0`, ruído extra (texto do artista/copyright), foil, idiomas PT/EN, siglas de 4 letras, lixo total → `null`.
 - [ ] Casos vêm de saídas reais de OCR coletadas em F5 (adicionados conforme aparecem — teste de regressão).
-- [ ] Cobertura 100% de `src/lib/collector`.
+- [x] Cobertura 100% de `src/lib/collector`.
