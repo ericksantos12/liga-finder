@@ -1,4 +1,16 @@
 :root {
+  /* Binder tokens, shared by every screen (see DESIGN.md). */
+  --page: #15171c;
+  --panel: #1b1e24;
+  --pocket-edge: #2a2e36;
+  /* Control boundaries: ≥3:1 on page and panel (WCAG 1.4.11), also against glare. */
+  --control-edge: #6b717c;
+  --ink: #edeff2;
+  --muted: #a3a9b3;
+  --pull: #e8642c;
+  --pull-ink: #15171c;
+  --radius: 6px;
+
   font-family:
     system-ui,
     -apple-system,

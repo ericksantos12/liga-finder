@@ -1,0 +1,148 @@
+/* Full-screen viewfinder: the card guide is the only bright thing on screen. */
+.camera {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  color: var(--ink);
+}
+
+.camera-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  container-type: size;
+}
+
+.camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Same geometry as guideRect(): 63:88, 85% of the width or 75% of the height. */
+.camera-guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(85cqw, calc(75cqh * 63 / 88));
+  aspect-ratio: 63 / 88;
+  translate: -50% -50%;
+  border: 3px solid var(--pull);
+  border-radius: 14px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55);
+}
+
+.camera-hint {
+  position: absolute;
+  inset: 12px 12px auto;
+  margin: 0;
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+.camera-message {
+  height: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 16px;
+  background: var(--page);
+}
+
+.camera-message p {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.camera-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--page);
+}
+
+.camera-shutter {
+  min-width: 132px;
+  min-height: 56px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--pull);
+  color: var(--pull-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  cursor: pointer;
+}
+
+.camera-shutter:disabled {
+  opacity: 0.6;
+}
+
+.camera-shutter:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.btn-secondary[aria-pressed='true'] {
+  border-color: var(--pull);
+  color: var(--pull);
+}
+
+.capture-preview {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 12px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.capture-title {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.capture-card {
+  width: min(100%, 18rem);
+  align-self: center;
+  border-radius: 14px;
+}
+
+.capture-regions {
+  display: grid;
+  gap: 8px;
+}
+
+.capture-regions figure {
+  margin: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.capture-regions img {
+  display: block;
+  max-width: 100%;
+}
+
+.capture-regions figcaption,
+.capture-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.capture-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
