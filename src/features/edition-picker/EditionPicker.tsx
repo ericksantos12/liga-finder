@@ -7,6 +7,8 @@ interface Props {
   client?: ScryfallClient
   /** Scryfall print id recognized by the scanner (F6); listed first and marked. */
   suggestedPrintId?: string
+  /** Focus the name field on mount (coming back from the camera). */
+  autoFocus?: boolean
 }
 
 type Status = 'idle' | 'loading' | 'notfound' | 'error' | 'ready'
@@ -35,7 +37,7 @@ const matchesFilter = (c: Card, filter: string) =>
         noZeros(c.collector_number.toLowerCase()) === noZeros(t),
     )
 
-export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
+export function EditionPicker({ client = scryfall, suggestedPrintId, autoFocus }: Props) {
   const [query, setQuery] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [status, setStatus] = useState<Status>('idle')
@@ -183,6 +185,7 @@ export function EditionPicker({ client = scryfall, suggestedPrintId }: Props) {
         <input
           id="card-name"
           ref={inputRef}
+          autoFocus={autoFocus}
           className="picker-input"
           type="search"
           autoComplete="off"
