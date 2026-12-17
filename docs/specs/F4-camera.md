@@ -27,3 +27,19 @@ Tela de câmera com moldura-guia que captura um frame e entrega recortes da cart
 - Foto enviada é recortada pela moldura centralizada (sem guia na câmera nativa); a F5 pode detectar a carta.
 - Até a F5, a captura mostra a prévia dos recortes e leva para a busca pelo nome.
 
+## Lente principal (2026-12-17)
+
+Pedir `facingMode: 'environment'` deixa o navegador abrir qualquer câmera de trás. Num Android real
+ele abriu a **ultra-wide (0.5×)**: imagem mais aberta, pouco foco de perto, bordas curvas, e um ponto
+no sensor dessa lente que não aparece na câmera nativa (que usa a principal). Agora
+`openBackCamera` abre a câmera de trás, lista as câmeras (os nomes só vêm depois da permissão) e,
+se o navegador abriu outra, troca para a principal (`mainBackCamera`):
+
+- Android: nomes `camera2 <id>, facing back`; a principal é a de menor id (0 por convenção).
+- iPhone e outros: descarta ultra-wide, tele, macro, profundidade; prefere "Back Camera".
+- Sem nomes ou sem câmera de trás identificável: fica a escolha do navegador.
+- Muitos celulares não abrem duas câmeras de trás ao mesmo tempo: a primeira para antes, e volta se
+  a principal falhar.
+
+Falta conferir num celular real (Android com ultra-wide e iPhone).
+

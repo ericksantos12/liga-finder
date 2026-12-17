@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cropToBlobs, type Capture } from './capture'
 import { guideRect, viewToFrame } from './crop'
+import { mainBackCamera } from './mainCamera'
 import { PhotoAdjust } from './PhotoAdjust'
 import { warpCard, type Quad } from './warp'
 import './CameraCapture.css'
@@ -10,6 +11,25 @@ type Status = 'requesting' | 'active' | 'denied' | 'unsupported' | 'error' | 'ba
 const CONSTRAINTS: MediaStreamConstraints = {
   video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
   audio: false,
+}
+
+/**
+ * The back camera, switched to the main lens when the browser opened another one (often the 0.5×
+ * ultra-wide: blurry up close, bent edges). Device names are only listed once access is granted,
+ * so the first stream comes first. Many phones cannot run two back cameras at once: the first one
+ * stops before the main one opens, and comes back if the main one fails.
+ */
+async function openBackCamera(): Promise<MediaStream> {
+  const media = navigator.mediaDevices
+  const first = await media.getUserMedia(CONSTRAINTS)
+  const main = await media
+    .enumerateDevices?.()
+    .then(mainBackCamera)
+    .catch(() => null)
+  if (!main || main === first.getVideoTracks()[0]?.getSettings?.().deviceId) return first
+  first.getTracks().forEach((t) => t.stop())
+  const video = { ...(CONSTRAINTS.video as MediaTrackConstraints), deviceId: { exact: main } }
+  return media.getUserMedia({ video, audio: false }).catch(() => media.getUserMedia(CONSTRAINTS))
 }
 
 const hasCamera = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
@@ -54,7 +74,7 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
     if (!hasCamera() || photoOpen) return
     let stream: MediaStream | null = null
     let closed = false
-    navigator.mediaDevices.getUserMedia(CONSTRAINTS).then(
+    openBackCamera().then(
       (s) => {
         stream = s
         if (closed) return s.getTracks().forEach((t) => t.stop())

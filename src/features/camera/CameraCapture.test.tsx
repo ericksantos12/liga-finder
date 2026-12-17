@@ -20,10 +20,11 @@ vi.mock('./capture', () => ({
   })),
 }))
 
-function fakeStream(torch = false) {
+function fakeStream(torch = false, deviceId = 'main') {
   const listeners: Record<string, () => void> = {}
   const track = {
     listeners,
+    getSettings: () => ({ deviceId }),
     addEventListener: (type: string, fn: () => void) => (listeners[type] = fn),
     stop: vi.fn(),
     getCapabilities: () => (torch ? { torch: true } : {}),
@@ -32,10 +33,15 @@ function fakeStream(torch = false) {
   return { track, stream: { getTracks: () => [track], getVideoTracks: () => [track] } }
 }
 
-function setMedia(getUserMedia: (() => Promise<unknown>) | undefined) {
+function setMedia(
+  getUserMedia: ((c?: MediaStreamConstraints) => Promise<unknown>) | undefined,
+  devices: Partial<MediaDeviceInfo>[] = [],
+) {
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
-    value: getUserMedia ? { getUserMedia: vi.fn(getUserMedia) } : undefined,
+    value: getUserMedia
+      ? { getUserMedia: vi.fn(getUserMedia), enumerateDevices: vi.fn(async () => devices) }
+      : undefined,
   })
 }
 
@@ -86,6 +92,38 @@ describe('CameraCapture', () => {
     expect(await screen.findByRole('button', { name: 'Capturar' })).toBeInTheDocument()
     expect(screen.getByTestId('card-guide')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /lanterna/i })).not.toBeInTheDocument()
+  })
+
+  it('switches to the main back camera when the browser opened the ultra-wide', async () => {
+    const ultra = fakeStream(false, 'ultra')
+    const main = fakeStream(false, 'main')
+    const getUserMedia = vi.fn(async (c?: MediaStreamConstraints) =>
+      (c?.video as MediaTrackConstraints | undefined)?.deviceId ? main.stream : ultra.stream,
+    )
+    setMedia(getUserMedia, [
+      { kind: 'videoinput', deviceId: 'ultra', label: 'camera2 2, facing back' },
+      { kind: 'videoinput', deviceId: 'main', label: 'camera2 0, facing back' },
+    ])
+    const { container } = render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    await screen.findByRole('button', { name: 'Capturar' })
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      video: expect.objectContaining({ deviceId: { exact: 'main' } }),
+      audio: false,
+    })
+    expect(container.querySelector('video')!.srcObject).toBe(main.stream)
+    expect(ultra.track.stop).toHaveBeenCalled()
+  })
+
+  it('keeps the camera the browser opened when it already is the main one', async () => {
+    const { stream } = fakeStream(false, 'main')
+    const getUserMedia = vi.fn(async () => stream)
+    setMedia(getUserMedia, [
+      { kind: 'videoinput', deviceId: 'main', label: 'camera2 0, facing back' },
+      { kind: 'videoinput', deviceId: 'ultra', label: 'camera2 2, facing back' },
+    ])
+    render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    await screen.findByRole('button', { name: 'Capturar' })
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
   })
 
   it('offers the torch only when the track supports it', async () => {
