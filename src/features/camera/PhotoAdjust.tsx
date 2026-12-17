@@ -19,6 +19,16 @@ type Props = {
   detect?: Detect
 }
 
+// Keeps the drag when the finger leaves the element; a pointer already gone (lifted before the
+// event is handled) makes the browser throw, and the drag simply works without the capture.
+function capturePointer(e: PointerEvent<Element>) {
+  try {
+    e.currentTarget.setPointerCapture(e.pointerId)
+  } catch {
+    // no capture: moves still arrive while the finger stays over the photo
+  }
+}
+
 const NAMES = [
   'Canto superior esquerdo',
   'Canto superior direito',
@@ -43,7 +53,7 @@ const STATUS: Record<Search, string> = {
   'not-found': 'Não achei a carta. Arraste os cantos até a borda dela.',
 }
 
-/** A chosen photo has no guide: find the card's corners and let the person correct them. */
+/** A photo of the card (taken or chosen): find the card's corners and let the person correct them. */
 export function PhotoAdjust({
   photo,
   onConfirm,
@@ -56,7 +66,17 @@ export function PhotoAdjust({
   const touched = useRef(false)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
-  const dragging = useRef<number | null>(null)
+  // One drag at a time, by the pointer that started it. From a handle the corner goes to the
+  // finger; from anywhere else, the corner of that quarter follows the finger's movement from
+  // where it was, so the finger never covers the corner being placed.
+  const drag = useRef<{
+    i: number
+    pointerId: number
+    handle: boolean
+    from: Point
+    corner: Point
+  } | null>(null)
+  const [active, setActive] = useState<number | null>(null)
   const statusRef = useRef<HTMLParagraphElement>(null)
   // a card covers far more than 2% of a photo; less, or crossed corners, cannot be read
   const usable = isUsableQuad(corners, photo.width * photo.height * 0.02)
@@ -97,6 +117,38 @@ export function PhotoAdjust({
     }
   }
 
+  // The quarters meet at the card's centre: the whole camera frame rarely has the card in the middle.
+  const center = {
+    x: corners.reduce((sum, p) => sum + p.x, 0) / 4,
+    y: corners.reduce((sum, p) => sum + p.y, 0) / 4,
+  }
+  // 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left, as the corners
+  const quarterOf = (p: Point) =>
+    p.y < center.y ? (p.x < center.x ? 0 : 1) : p.x < center.x ? 3 : 2
+
+  const startDrag = (e: PointerEvent<Element>, handle: number | null) => {
+    if (!e.isPrimary || e.button !== 0 || drag.current) return // a second finger, a right click
+    const from = toPhoto(e)
+    const i = handle ?? quarterOf(from)
+    touched.current = true // a corner in hand is not moved by a search that finishes now
+    drag.current = { i, pointerId: e.pointerId, handle: handle !== null, from, corner: corners[i]! }
+    setActive(i)
+    capturePointer(e)
+  }
+
+  const moveDrag = (e: PointerEvent<Element>) => {
+    const d = drag.current
+    if (!d || e.pointerId !== d.pointerId) return
+    const p = toPhoto(e)
+    move(d.i, d.handle ? p : { x: d.corner.x + p.x - d.from.x, y: d.corner.y + p.y - d.from.y })
+  }
+
+  const endDrag = (e: PointerEvent<Element>) => {
+    if (drag.current?.pointerId !== e.pointerId) return
+    drag.current = null
+    setActive(null)
+  }
+
   const onKey = (i: number) => (e: KeyboardEvent) => {
     const step = (e.shiftKey ? 0.02 : 0.005) * photo.width
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
@@ -118,40 +170,47 @@ export function PhotoAdjust({
             ? STATUS[search]
             : 'Os cantos se cruzaram. Arraste cada um para o seu canto da carta.'}
         </p>
+        <p className="adjust-tip">
+          Arraste em qualquer ponto de um quarto da foto para mover o canto dele.
+        </p>
         <div
           ref={boxRef}
           className="adjust-photo"
           style={{ '--ratio': photo.width / photo.height } as CSSProperties}
+          onPointerDown={(e) => startDrag(e, null)}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
         >
           <canvas
             ref={canvasRef}
             width={photo.width}
             height={photo.height}
             role="img"
-            aria-label="Foto escolhida"
+            aria-label="Foto da carta"
           />
           <svg
             viewBox={`0 0 ${photo.width} ${photo.height}`}
             preserveAspectRatio="none"
             aria-hidden="true"
           >
+            <g className="adjust-quarters">
+              <line x1={center.x} y1={0} x2={center.x} y2={photo.height} />
+              <line x1={0} y1={center.y} x2={photo.width} y2={center.y} />
+            </g>
             <polygon points={corners.map((p) => `${p.x},${p.y}`).join(' ')} />
           </svg>
           {corners.map((p, i) => (
             <button
               key={NAMES[i]}
               type="button"
-              className="adjust-handle"
+              className={active === i ? 'adjust-handle is-active' : 'adjust-handle'}
               style={pct(p)}
               aria-label={`${NAMES[i]}. Use as setas para mover.`}
               onKeyDown={onKey(i)}
-              onPointerDown={(e) => {
-                dragging.current = i
-                e.currentTarget.setPointerCapture?.(e.pointerId)
-              }}
-              onPointerMove={(e) => dragging.current === i && move(i, toPhoto(e))}
-              onPointerUp={() => (dragging.current = null)}
-              onPointerCancel={() => (dragging.current = null)}
+              // moves and the end of the drag bubble up to the photo, which handles them
+              onPointerDown={(e) => startDrag(e, i)}
             />
           ))}
         </div>

@@ -17,19 +17,6 @@ export function guideRect(view: Size): Rect {
   return round({ x: (view.width - width) / 2, y: (view.height - height) / 2, width, height })
 }
 
-/** Maps a rect on a video shown with `object-fit: cover` to the video frame's pixels. */
-export function viewToFrame(rect: Rect, view: Size, frame: Size): Rect {
-  const scale = Math.max(view.width / frame.width, view.height / frame.height)
-  const offX = (view.width - frame.width * scale) / 2
-  const offY = (view.height - frame.height * scale) / 2
-  return round({
-    x: (rect.x - offX) / scale,
-    y: (rect.y - offY) / scale,
-    width: rect.width / scale,
-    height: rect.height / scale,
-  })
-}
-
 // Regions relative to the card (F5 option 1). Measured on Counterspell DSC 114, the text sits at
 // 0–45% × 92–98% (collector) and 5–45% × 4–10% (name). The collector region reaches past the card
 // so a photo shifted ~5% or a card shot smaller still holds it; OCR finds the pattern inside.

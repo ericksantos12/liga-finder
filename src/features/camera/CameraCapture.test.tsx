@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CameraCapture } from './CameraCapture'
+import { forgetChosenCamera } from './mainCamera'
 import { cropToBlobs } from './capture'
 
 // OpenCV is not loaded in jsdom: the card is "found" at these corners.
@@ -20,10 +21,11 @@ vi.mock('./capture', () => ({
   })),
 }))
 
-function fakeStream(torch = false) {
+function fakeStream(torch = false, deviceId = 'main') {
   const listeners: Record<string, () => void> = {}
   const track = {
     listeners,
+    getSettings: () => ({ deviceId }),
     addEventListener: (type: string, fn: () => void) => (listeners[type] = fn),
     stop: vi.fn(),
     getCapabilities: () => (torch ? { torch: true } : {}),
@@ -32,14 +34,20 @@ function fakeStream(torch = false) {
   return { track, stream: { getTracks: () => [track], getVideoTracks: () => [track] } }
 }
 
-function setMedia(getUserMedia: (() => Promise<unknown>) | undefined) {
+function setMedia(
+  getUserMedia: ((c?: MediaStreamConstraints) => Promise<unknown>) | undefined,
+  devices: Partial<MediaDeviceInfo>[] = [],
+) {
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
-    value: getUserMedia ? { getUserMedia: vi.fn(getUserMedia) } : undefined,
+    value: getUserMedia
+      ? { getUserMedia: vi.fn(getUserMedia), enumerateDevices: vi.fn(async () => devices) }
+      : undefined,
   })
 }
 
 beforeEach(() => {
+  forgetChosenCamera() // each test starts on a page that has not opened the camera yet
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
   vi.stubGlobal(
     'createImageBitmap',
@@ -52,14 +60,14 @@ afterEach(() => {
 })
 
 // jsdom has no canvas: a 2D context that hands back blank pixels is enough here
-function fakeCanvas() {
+function fakeCanvas(drawImage: (...args: unknown[]) => void = () => {}) {
   const pixels = (w: number, h: number) => ({
     width: w,
     height: h,
     data: new Uint8ClampedArray(w * h * 4),
   })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-    drawImage: vi.fn(),
+    drawImage: vi.fn(drawImage),
     putImageData: vi.fn(),
     getImageData: (_x: number, _y: number, w: number, h: number) => pixels(w, h),
     createImageData: pixels,
@@ -79,13 +87,102 @@ describe('CameraCapture', () => {
     })
   })
 
-  it('shows the guide and the capture button once the camera is live', async () => {
+  it('shows the capture button and a hint once the camera is live, with no frame to fit', async () => {
     const { stream } = fakeStream()
     setMedia(async () => stream)
     render(<CameraCapture onCapture={noop} onCancel={noop} />)
     expect(await screen.findByRole('button', { name: 'Capturar' })).toBeInTheDocument()
-    expect(screen.getByTestId('card-guide')).toBeInTheDocument()
+    expect(screen.getByText(/aponte para a carta/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /lanterna/i })).not.toBeInTheDocument()
+  })
+
+  it('switches to the main back camera when the browser opened the ultra-wide', async () => {
+    const ultra = fakeStream(false, 'ultra')
+    const main = fakeStream(false, 'main')
+    const getUserMedia = vi.fn(async (c?: MediaStreamConstraints) =>
+      (c?.video as MediaTrackConstraints | undefined)?.deviceId ? main.stream : ultra.stream,
+    )
+    setMedia(getUserMedia, [
+      { kind: 'videoinput', deviceId: 'ultra', label: 'camera2 2, facing back' },
+      { kind: 'videoinput', deviceId: 'main', label: 'camera2 0, facing back' },
+    ])
+    const { container } = render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    await screen.findByRole('button', { name: 'Capturar' })
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      video: expect.objectContaining({ deviceId: { exact: 'main' } }),
+      audio: false,
+    })
+    expect(container.querySelector('video')!.srcObject).toBe(main.stream)
+    expect(ultra.track.stop).toHaveBeenCalled()
+  })
+
+  it('keeps the camera the browser opened when it already is the main one', async () => {
+    const { stream } = fakeStream(false, 'main')
+    const getUserMedia = vi.fn(async () => stream)
+    setMedia(getUserMedia, [
+      { kind: 'videoinput', deviceId: 'main', label: 'camera2 0, facing back' },
+      { kind: 'videoinput', deviceId: 'ultra', label: 'camera2 2, facing back' },
+    ])
+    render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    await screen.findByRole('button', { name: 'Capturar' })
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
+  })
+
+  it('reopens the main camera directly after the first time (no second switch)', async () => {
+    const ultra = fakeStream(false, 'ultra')
+    const main = fakeStream(false, 'main')
+    const getUserMedia = vi.fn(async (c?: MediaStreamConstraints) =>
+      (c?.video as MediaTrackConstraints | undefined)?.deviceId ? main.stream : ultra.stream,
+    )
+    setMedia(getUserMedia, [
+      { kind: 'videoinput', deviceId: 'ultra', label: 'camera2 2, facing back' },
+      { kind: 'videoinput', deviceId: 'main', label: 'camera2 0, facing back' },
+    ])
+    const first = render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    await screen.findByRole('button', { name: 'Capturar' })
+    first.unmount()
+    getUserMedia.mockClear()
+    render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    await screen.findByRole('button', { name: 'Capturar' })
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
+    expect(getUserMedia).toHaveBeenCalledWith({
+      video: expect.objectContaining({ deviceId: { exact: 'main' } }),
+      audio: false,
+    })
+  })
+
+  it("tries the main camera again when it is still busy, then uses the browser's choice", async () => {
+    const ultra = fakeStream(false, 'ultra')
+    const busy = new DOMException('Could not start video source', 'NotReadableError')
+    const getUserMedia = vi.fn(async (c?: MediaStreamConstraints) => {
+      if ((c?.video as MediaTrackConstraints | undefined)?.deviceId) throw busy
+      return ultra.stream
+    })
+    setMedia(getUserMedia, [
+      { kind: 'videoinput', deviceId: 'ultra', label: 'camera2 2, facing back' },
+      { kind: 'videoinput', deviceId: 'main', label: 'camera2 0, facing back' },
+    ])
+    const { container } = render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    await screen.findByRole('button', { name: 'Capturar' }, { timeout: 2000 })
+    // first open, main camera, main camera again after a pause, back to the browser's choice
+    expect(getUserMedia).toHaveBeenCalledTimes(4)
+    expect(container.querySelector('video')!.srcObject).toBe(ultra.stream)
+  })
+
+  it('does not ask again when access to the main camera is denied', async () => {
+    const ultra = fakeStream(false, 'ultra')
+    const denied = new DOMException('denied', 'NotAllowedError')
+    const getUserMedia = vi.fn(async (c?: MediaStreamConstraints) => {
+      if ((c?.video as MediaTrackConstraints | undefined)?.deviceId) throw denied
+      return ultra.stream
+    })
+    setMedia(getUserMedia, [
+      { kind: 'videoinput', deviceId: 'ultra', label: 'camera2 2, facing back' },
+      { kind: 'videoinput', deviceId: 'main', label: 'camera2 0, facing back' },
+    ])
+    render(<CameraCapture onCapture={noop} onCancel={noop} />)
+    expect(await screen.findByText(/sem acesso à câmera/i)).toBeInTheDocument()
+    expect(getUserMedia).toHaveBeenCalledTimes(2)
   })
 
   it('offers the torch only when the track supports it', async () => {
@@ -199,21 +296,11 @@ describe('CameraCapture', () => {
     expect(onCancel).toHaveBeenCalled()
   })
 
-  it('crops the frame under the on-screen guide when capturing', async () => {
-    const { stream } = fakeStream()
+  it('takes the whole frame, finds the card and lets its corners be checked before reading', async () => {
+    const { stream, track } = fakeStream()
     setMedia(async () => stream)
-    // Portrait phone: 400 × 800 view showing a 1080 × 1920 frame (object-fit: cover).
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      x: 0,
-      y: 0,
-      top: 0,
-      left: 0,
-      right: 400,
-      bottom: 800,
-      width: 400,
-      height: 800,
-      toJSON() {},
-    })
+    const drawn: unknown[][] = []
+    fakeCanvas((...args) => drawn.push(args))
     Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', {
       configurable: true,
       get: () => 1080,
@@ -222,15 +309,27 @@ describe('CameraCapture', () => {
       configurable: true,
       get: () => 1920,
     })
+    let readyState = 0
+    Object.defineProperty(HTMLVideoElement.prototype, 'readyState', {
+      configurable: true,
+      get: () => readyState,
+    })
     const onCapture = vi.fn()
     render(<CameraCapture onCapture={onCapture} onCancel={noop} />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Capturar' }))
+    const shutter = await screen.findByRole('button', { name: 'Capturar' })
+    fireEvent.click(shutter) // no picture yet: nothing happens, no black frame
+    expect(drawn).toEqual([])
+    readyState = 4
+    fireEvent.click(shutter)
+
+    // the whole 1080 × 1920 frame, not a crop under a guide
+    expect(await screen.findByText(/confira se os cantos/i)).toBeInTheDocument()
+    expect(drawn[0]).toEqual([expect.any(HTMLVideoElement), 0, 0, 1080, 1920])
+    expect(track.stop).toHaveBeenCalled() // the camera is off while the corners are checked
+    fireEvent.click(screen.getByRole('button', { name: 'Ler carta' }))
     await waitFor(() => expect(onCapture).toHaveBeenCalled())
-    // guide in view: 30,163 340×475 → scale 800/1920, 25 px cut each side → ×2.4
-    expect(vi.mocked(cropToBlobs).mock.calls.at(-1)?.slice(1)).toEqual([
-      { width: 1080, height: 1920 },
-      { x: 132, y: 391, width: 816, height: 1140 },
-    ])
+    // @ts-expect-error restore jsdom's own getters
+    delete HTMLVideoElement.prototype.readyState
     // @ts-expect-error restore jsdom's own getters
     delete HTMLVideoElement.prototype.videoWidth
     // @ts-expect-error restore jsdom's own getters
