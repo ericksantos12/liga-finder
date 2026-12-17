@@ -22,20 +22,6 @@
   object-fit: cover;
 }
 
-/* Same geometry as guideRect(): 63:88, 85% of the width or 75% of the height. */
-.camera-guide {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  aspect-ratio: 63 / 88;
-  width: 85%; /* fallback without container queries (iOS ≤ 15) */
-  width: min(85cqw, calc(75cqh * 63 / 88));
-  translate: -50% -50%;
-  border: 3px solid var(--pull);
-  border-radius: 14px;
-  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55);
-}
-
 .camera-hint {
   position: absolute;
   inset: 12px 12px auto;
@@ -221,6 +207,31 @@
   border: 3px solid var(--pull);
   border-radius: 50%;
   background: rgb(0 0 0 / 0.45);
+}
+
+/* The corner being moved, by its handle or from its quarter of the photo. */
+.adjust-handle.is-active::after {
+  inset: 6px;
+  background: rgb(232 100 44 / 0.35);
+}
+
+/* The photo's four quarters: a drag anywhere in one moves that quarter's corner. */
+.adjust-quarters line {
+  stroke: rgb(255 255 255 / 0.35);
+  stroke-width: 1px;
+  stroke-dasharray: 6 6;
+  vector-effect: non-scaling-stroke;
+}
+
+.adjust-tip {
+  position: absolute;
+  inset: auto 12px 0;
+  z-index: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
 }
 
 .adjust-handle:focus-visible {

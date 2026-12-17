@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cropRegions, guideRect, viewToFrame } from './crop'
+import { cropRegions, guideRect } from './crop'
 
 describe('guideRect', () => {
   it('centres a 63:88 card that fills 85% of a portrait view', () => {
@@ -20,28 +20,6 @@ describe('guideRect', () => {
       width: 268,
       height: 375,
     })
-  })
-})
-
-describe('viewToFrame', () => {
-  it('maps a rect through object-fit: cover (frame wider than the view)', () => {
-    // 1920 × 1080 frame shown in a 400 × 400 view: scale 400/1080, width 711.1 shown, 155.6 cut each side
-    const r = viewToFrame(
-      { x: 100, y: 100, width: 200, height: 200 },
-      { width: 400, height: 400 },
-      {
-        width: 1920,
-        height: 1080,
-      },
-    )
-    expect(r).toEqual({ x: 690, y: 270, width: 540, height: 540 })
-  })
-
-  it('is the identity when view and frame match', () => {
-    const rect = { x: 10, y: 20, width: 30, height: 40 }
-    expect(viewToFrame(rect, { width: 100, height: 100 }, { width: 100, height: 100 })).toEqual(
-      rect,
-    )
   })
 })
 

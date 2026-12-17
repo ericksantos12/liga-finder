@@ -25,7 +25,9 @@ test.use({
   },
 })
 
-test('captures a frame and shows the cropped card and regions', async ({ page }) => {
+test('captures the frame, checks the corners and shows the cropped card and regions', async ({
+  page,
+}) => {
   await page.goto('./')
   await page.getByRole('button', { name: 'Escanear carta' }).click()
   const shutter = page.getByRole('button', { name: 'Capturar' })
@@ -35,10 +37,15 @@ test('captures a frame and shows the cropped card and regions', async ({ page })
     .toBeGreaterThan(0)
 
   await shutter.click()
+  // the whole frame goes to the corner check (card found automatically, corners movable)
+  await expect(page.getByText(/Confira se os cantos/)).toBeVisible({
+    timeout: 60_000,
+  })
+  await page.getByRole('button', { name: 'Ler carta' }).click()
 
   await expect(page.getByRole('heading', { name: 'Carta capturada' })).toBeVisible()
   await expectImagesLoaded(page)
-  // The guide is centred on the card drawn in card.y4m (red #b03a2e), so the crop's centre is red.
+  // The card drawn in card.y4m is red (#b03a2e): found and flattened, the crop's centre is red.
   const [r, g, b] = await page
     .getByRole('img', { name: 'Carta capturada' })
     .evaluate((img: HTMLImageElement) => {

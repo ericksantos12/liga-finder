@@ -77,7 +77,7 @@ pnpm lint && pnpm typecheck && pnpm format:check
 
 ## 🎈 Uso <a name="usage"></a>
 1. Abra o app no celular e permita o acesso à câmera.
-2. Enquadre a carta na moldura e toque em **Capturar**.
+2. Aponte para a carta e toque em **Capturar**: o app acha a carta na foto; confira os cantos (arraste-os, ou arraste em qualquer ponto do quarto de cada canto) e toque em **Ler carta**.
 3. Se a edição for reconhecida com certeza, toque em **Ver no LigaMagic**.
 4. Se houver dúvida, escolha a edição na grade de miniaturas.
 5. Sem câmera? Use a busca manual pelo nome (em inglês ou português).
@@ -103,7 +103,7 @@ Cada item é uma especificação independente, entregue em um PR pequeno. Visão
 - [x] [F3 — Parser do rodapé (coleção + número)](docs/specs/F3-collector-parser.md)
 - [x] [F7 — Busca manual e seletor de edição](docs/specs/F7-edition-picker.md)
 - [x] [F4 — Câmera](docs/specs/F4-camera.md) — falta teste manual em celular real
-- [ ] [F5 — OCR](docs/specs/F5-ocr.md) — implementado (câmera com guia; foto com detecção da carta e ajuste dos cantos); falta o golden set de ≥30 fotos reais e medir no celular
+- [ ] [F5 — OCR](docs/specs/F5-ocr.md) — implementado (câmera e foto com detecção da carta e ajuste dos cantos); falta o golden set de ≥30 fotos reais e medir no celular
 - [ ] [F6 — Orquestrador de reconhecimento](docs/specs/F6-recognition.md) — **próximo**
 - [ ] [F8 — PWA instalável](docs/specs/F8-pwa.md)
 

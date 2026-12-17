@@ -1,36 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { cropToBlobs, type Capture } from './capture'
-import { guideRect, viewToFrame } from './crop'
-import { mainBackCamera } from './mainCamera'
+import { openBackCamera } from './mainCamera'
 import { PhotoAdjust } from './PhotoAdjust'
 import { warpCard, type Quad } from './warp'
 import './CameraCapture.css'
 
 type Status = 'requesting' | 'active' | 'denied' | 'unsupported' | 'error' | 'bad-image'
-
-const CONSTRAINTS: MediaStreamConstraints = {
-  video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
-  audio: false,
-}
-
-/**
- * The back camera, switched to the main lens when the browser opened another one (often the 0.5×
- * ultra-wide: blurry up close, bent edges). Device names are only listed once access is granted,
- * so the first stream comes first. Many phones cannot run two back cameras at once: the first one
- * stops before the main one opens, and comes back if the main one fails.
- */
-async function openBackCamera(): Promise<MediaStream> {
-  const media = navigator.mediaDevices
-  const first = await media.getUserMedia(CONSTRAINTS)
-  const main = await media
-    .enumerateDevices?.()
-    .then(mainBackCamera)
-    .catch(() => null)
-  if (!main || main === first.getVideoTracks()[0]?.getSettings?.().deviceId) return first
-  first.getTracks().forEach((t) => t.stop())
-  const video = { ...(CONSTRAINTS.video as MediaTrackConstraints), deviceId: { exact: main } }
-  return media.getUserMedia({ video, audio: false }).catch(() => media.getUserMedia(CONSTRAINTS))
-}
 
 const hasCamera = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
@@ -120,19 +95,27 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
       .catch(() => setTorch(null))
   }
 
-  async function capture() {
+  // The whole frame, scaled to at most PHOTO_MAX on its longest side: the card is found in it and
+  // its corners checked (PhotoAdjust), as for a chosen photo; nothing has to be framed on screen.
+  function toPhoto(source: CanvasImageSource, width: number, height: number): ImageData {
+    const scale = Math.min(1, PHOTO_MAX / Math.max(width, height))
+    const w = Math.round(width * scale)
+    const h = Math.round(height * scale)
+    const { canvas, ctx } = canvasFor(w, h)
+    ctx.drawImage(source, 0, 0, w, h)
+    const pixels = ctx.getImageData(0, 0, w, h)
+    canvas.width = canvas.height = 0 // iOS caps the memory of all canvases together: free it now
+    return pixels
+  }
+
+  function capture() {
     const video = videoRef.current
-    if (!video || !video.videoWidth) return
-    setBusy(true)
-    const view = video.getBoundingClientRect()
-    const frame = { width: video.videoWidth, height: video.videoHeight }
-    const card = viewToFrame(guideRect(view), view, frame)
+    // no picture yet (the stream just started): a tap now would read a black frame
+    if (!video || !video.videoWidth || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return
     try {
-      onCapture(await cropToBlobs(video, frame, card))
+      setPhoto(toPhoto(video, video.videoWidth, video.videoHeight))
     } catch {
       setStatus('bad-image')
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -144,12 +127,7 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
     let image: ImageBitmap | null = null
     try {
       image = await createImageBitmap(file, { imageOrientation: 'from-image' })
-      const scale = Math.min(1, PHOTO_MAX / Math.max(image.width, image.height))
-      const w = Math.round(image.width * scale)
-      const h = Math.round(image.height * scale)
-      const { ctx } = canvasFor(w, h)
-      ctx.drawImage(image, 0, 0, w, h)
-      setPhoto(ctx.getImageData(0, 0, w, h)) // a photo has no guide: PhotoAdjust finds the card
+      setPhoto(toPhoto(image, image.width, image.height))
     } catch {
       setStatus('bad-image')
     } finally {
@@ -211,8 +189,7 @@ export function CameraCapture({ onCapture, onCancel }: Props) {
             />
             {live && (
               <>
-                <div className="camera-guide" data-testid="card-guide" aria-hidden="true" />
-                <p className="camera-hint">Enquadre a carta inteira na moldura</p>
+                <p className="camera-hint">Aponte para a carta e toque em Capturar</p>
                 {torch !== null && (
                   <button
                     type="button"

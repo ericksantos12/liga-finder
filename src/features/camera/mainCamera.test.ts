@@ -26,6 +26,22 @@ describe('mainBackCamera', () => {
     expect(mainBackCamera(devices)).toBe('main')
   })
 
+  it('picks the plain back camera on an iPhone in Portuguese, not a multi-lens one', () => {
+    const devices = [
+      cam('triple', 'Câmera Tripla Traseira'),
+      cam('dual', 'Câmera Dupla Grande-Angular Traseira'),
+      cam('uw', 'Câmera Ultra-Angular Traseira'),
+      cam('main', 'Câmera Traseira'),
+      cam('tele', 'Câmera Teleobjetiva Traseira'),
+    ]
+    expect(mainBackCamera(devices)).toBe('main')
+  })
+
+  it('reads Firefox labels on Android ("Camera 0, Facing back")', () => {
+    const devices = [cam('ultra', 'Camera 2, Facing back'), cam('main', 'Camera 0, Facing back')]
+    expect(mainBackCamera(devices)).toBe('main')
+  })
+
   it('takes the first back camera that is not ultra-wide, macro or telephoto otherwise', () => {
     const devices = [cam('macro', 'Rear macro camera'), cam('main', 'Rear camera')]
     expect(mainBackCamera(devices)).toBe('main')
