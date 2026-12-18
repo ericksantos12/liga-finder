@@ -37,3 +37,9 @@ Thumbs.db
 
 # Graphify output (regenerate locally: graphify extract . --code-only)
 graphify-out/
+
+# Spike downloads and run output (regenerate with the spike scripts)
+spikes/*/cache/
+spikes/*/out/
+spikes/*/cache-*/
+spikes/*/out-*/

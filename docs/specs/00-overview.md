@@ -47,6 +47,7 @@ Coleção/exportação, scan em lote, histórico, login, pHash/offline completo,
 | F5 | [OCR](F5-ocr.md) | F4 | texto do rodapé/nome a partir da foto | 🟡 implementado; falta golden set (≥30 fotos) e tempo no celular |
 | F6 | [Orquestrador de reconhecimento](F6-recognition.md) | F2, F3, F5, F7 | **MVP completo**: foto → LigaMagic | ⏭️ próximo |
 | F8 | [PWA instalável](F8-pwa.md) | F6 | instalar na tela inicial, cache | — |
+| F9 | [Edições mais parecidas com o scan](F9-image-ranked-editions.md) | F6, F7 | grade começa pelas edições com a arte da foto, com selos para diferenciar | 📝 proposta (spike: `spikes/image-match/RESULT.md`) |
 
 F1/F2/F3 são independentes e podem ser feitos em paralelo. F7 antes da câmera dá um produto utilizável cedo (busca manual).
 
