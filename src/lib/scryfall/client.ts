@@ -50,7 +50,8 @@ function mapFace(raw: Raw): CardFace {
 function mapCard(raw: Raw): Card {
   const card: Card = {
     id: raw.id as string,
-    oracle_id: raw.oracle_id as string,
+    // reversible cards carry it on the faces only
+    oracle_id: (raw.oracle_id ?? (raw.card_faces as Raw[] | undefined)?.[0]?.oracle_id) as string,
     name: raw.name as string,
     lang: raw.lang as string,
     set: raw.set as string,

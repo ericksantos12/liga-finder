@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { fakeFdnCards } from './fake-scryfall.ts'
 
 const assets = path.join(process.cwd(), 'e2e/assets')
 
@@ -28,6 +30,7 @@ test.use({
 test('captures the frame, checks the corners and shows the cropped card and regions', async ({
   page,
 }) => {
+  await fakeFdnCards(page, []) // the red card is no real card: the capture stays on screen
   await page.goto('./')
   await page.getByRole('button', { name: 'Escanear carta' }).click()
   const shutter = page.getByRole('button', { name: 'Capturar' })
@@ -59,4 +62,50 @@ test('captures the frame, checks the corners and shows the cropped card and regi
   expect(r).toBeGreaterThan(140)
   expect(g).toBeLessThan(100)
   expect(b).toBeLessThan(100)
+})
+
+test('live camera on a known card → recognized edition → LigaMagic link', async ({ page }) => {
+  test.setTimeout(120_000)
+  const photo = readFileSync(path.join(assets, 'dwynen-fdn-217-photo.jpg')).toString('base64')
+  // the camera shows a real photo of the card (a y4m of it would weigh megabytes)
+  await page.addInitScript((jpeg) => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const img = new Image()
+      img.src = `data:image/jpeg;base64,${jpeg}`
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = img.naturalWidth
+      canvas.height = img.naturalHeight
+      const draw = () => canvas.getContext('2d')!.drawImage(img, 0, 0)
+      draw()
+      setInterval(draw, 100)
+      return canvas.captureStream(10)
+    }
+  }, photo)
+  await fakeFdnCards(page)
+  await page.goto('./')
+
+  const scan = async () => {
+    await page.getByRole('button', { name: 'Escanear carta' }).click()
+    await expect
+      .poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.videoWidth))
+      .toBeGreaterThan(0)
+    await page.getByRole('button', { name: 'Capturar' }).click()
+    await expect(page.getByText(/Confira se os cantos/)).toBeVisible({ timeout: 60_000 })
+    const start = Date.now()
+    await page.getByRole('button', { name: 'Ler carta' }).click()
+    await expect(page.getByText(/Foundations · FDN nº 217/)).toBeVisible({ timeout: 60_000 })
+    return Date.now() - start
+  }
+
+  const first = await scan() // also loads the OCR models
+  await expect(page.getByRole('link', { name: /ver no ligamagic/i })).toHaveAttribute(
+    'href',
+    'https://www.ligamagic.com.br/?view=cards/card&card=Dwynen%2C%20Gilt-Leaf%20Daen&ed=480601&num=217',
+  )
+  const second = await scan()
+  // Reported, not failed: a shared CI machine says little about a phone (F6 goal: 5 s).
+  const description = `first ${first} ms, second ${second} ms`
+  test.info().annotations.push({ type: 'read → result', description })
+  console.log(description)
 })

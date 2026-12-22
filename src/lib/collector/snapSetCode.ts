@@ -4,8 +4,8 @@ import { SET_CODES } from './set-codes'
 const LOOKALIKES = ['od0q', 'il1t', 's5', 'b8', 'uv', 'z2', 'g6']
 const lookalike = (a: string, b: string) => LOOKALIKES.some((g) => g.includes(a) && g.includes(b))
 
-// Edit distance where a lookalike swap costs 0.5 and any other edit 1.
-function distance(a: string, b: string): number {
+/** Edit distance where a lookalike swap costs 0.5 and any other edit 1. */
+export function editDistance(a: string, b: string): number {
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
   for (let i = 1; i <= a.length; i++) {
     const row = [i]
@@ -38,7 +38,7 @@ export function snapSetCode(
   let bestDistance = Infinity
   let second = Infinity
   for (const code of known) {
-    const d = distance(read, code)
+    const d = editDistance(read, code)
     if (d < bestDistance) [best, bestDistance, second] = [code, d, bestDistance]
     else if (d < second) second = d
   }

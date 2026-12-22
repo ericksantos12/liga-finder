@@ -87,11 +87,65 @@ describe('EditionPicker', () => {
   })
 
   it('puts the suggested edition first and marks it', async () => {
-    render(<EditionPicker client={fakeClient()} suggestedPrintId="m11-149" />)
-    search('Lightning Bolt')
+    render(
+      <EditionPicker
+        client={fakeClient()}
+        found={{ status: 'choosing', card: BOLT, prints: PRINTS, suggestedIds: ['m11-149'] }}
+      />,
+    )
     const first = (await screen.findAllByRole('button', { name: /Masters|Magic/ }))[0]
     expect(first).toHaveAccessibleName(/Magic 2011/)
     expect(first).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('opens on the grid when the scanner left the edition open, and drops the marks on a new search', async () => {
+    render(
+      <EditionPicker
+        client={fakeClient()}
+        found={{ status: 'choosing', card: BOLT, prints: PRINTS, suggestedIds: ['m11-149'] }}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Lightning Bolt' })).toHaveFocus()
+    expect(screen.getByText(/o que o rodapé da foto indica/)).toBeInTheDocument()
+    search('Raio')
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Magic 2011/ })).not.toHaveAttribute(
+        'aria-current',
+      ),
+    )
+  })
+
+  it('names a suggested card that is not an edition of the one found, and leaves it out of the count', () => {
+    const shock = { ...print('fdn', 'Foundations', '218', '2015-11-15'), name: 'Shock' }
+    const prints = [shock, ...PRINTS]
+    render(
+      <EditionPicker
+        client={fakeClient()}
+        found={{ status: 'choosing', card: BOLT, prints, suggestedIds: [shock.id] }}
+      />,
+    )
+    expect(screen.getByText('Shock')).toBeInTheDocument()
+    expect(screen.getByText(/^3 edições/)).toBeInTheDocument()
+    // newest to oldest, though the suggested one comes first
+    expect(screen.getByText('2022–2010')).toBeInTheDocument()
+  })
+
+  it('opens on the edition the scanner matched, with the others one tap away', async () => {
+    const m11 = PRINTS[2]!
+    render(
+      <EditionPicker
+        client={fakeClient()}
+        found={{ status: 'matched', card: m11, prints: PRINTS, suggestedIds: [] }}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Lightning Bolt' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: /ver no ligamagic/i })).toHaveAttribute(
+      'href',
+      buildLigaMagicUrl({ nameEn: 'Lightning Bolt', setCode: 'm11', collectorNumber: '149' }),
+    )
+    fireEvent.click(screen.getByRole('button', { name: /outras edições/i }))
+    expect(screen.getByRole('button', { name: /Masters 25/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Magic 2011/ })).toHaveFocus()
   })
 
   it('filters editions by set code, name or year and can clear an empty filter', async () => {

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { fakeFdnCards } from './fake-scryfall.ts'
 
 const assets = path.join(process.cwd(), 'e2e/assets')
 
@@ -19,6 +20,8 @@ test('permission denied offers a photo, and the photo goes through', async ({ pa
       value: { getUserMedia: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) },
     })
   })
+  // nothing found: the capture stays on screen
+  await fakeFdnCards(page, [])
   await page.goto('./')
   await page.getByRole('button', { name: 'Escanear carta' }).click()
 
@@ -60,6 +63,8 @@ for (const [file, read] of [
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined })
     })
+    // no card on Scryfall: what was read stays on screen
+    await fakeFdnCards(page, [])
     const requested: string[] = []
     // the whole context, so the OCR worker's own requests are seen too
     page.context().on('request', (r) => requested.push(r.url()))
@@ -69,8 +74,33 @@ for (const [file, read] of [
     await readAdjustedPhoto(page)
 
     await expect(page.getByRole('status')).toHaveText(read, { timeout: 60_000 })
-    // OCR models, runtime and worker come from our origin, never a CDN.
-    const origin = new URL(page.url()).origin
-    expect(requested.filter((u) => /^https?:/.test(u) && new URL(u).origin !== origin)).toEqual([])
+    // OCR models, runtime and worker come from our origin, never a CDN; only the card lookup leaves.
+    const ours = [new URL(page.url()).origin, 'https://api.scryfall.com']
+    expect(
+      requested.filter((u) => /^https?:/.test(u) && !ours.includes(new URL(u).origin)),
+    ).toEqual([])
   })
 }
+
+test('photo → recognized edition → LigaMagic link for that printing', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined })
+  })
+  await fakeFdnCards(page)
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Escanear carta' }).click()
+  await page
+    .getByLabel('Foto da carta')
+    .setInputFiles(path.join(assets, 'dwynen-fdn-217-photo.jpg'))
+  await readAdjustedPhoto(page)
+
+  await expect(page.getByRole('heading', { name: 'Dwynen, Gilt-Leaf Daen' })).toBeFocused({
+    timeout: 60_000,
+  })
+  await expect(page.getByText(/Foundations · FDN nº 217/)).toBeVisible()
+  await expect(page.getByRole('link', { name: /ver no ligamagic/i })).toHaveAttribute(
+    'href',
+    'https://www.ligamagic.com.br/?view=cards/card&card=Dwynen%2C%20Gilt-Leaf%20Daen&ed=480601&num=217',
+  )
+})
