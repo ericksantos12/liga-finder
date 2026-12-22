@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildLigaMagicUrl } from '../../lib/ligamagic'
 import { scryfall, type Card, type ScryfallClient } from '../../lib/scryfall'
+import type { Found } from '../recognition/recognize'
 import './EditionPicker.css'
 
 interface Props {
   client?: ScryfallClient
-  /** Scryfall print id recognized by the scanner (F6); listed first and marked. */
-  suggestedPrintId?: string
+  /** What the scanner recognized (F6): opens on its edition, or on the grid to pick one. */
+  found?: Found
   /** Focus the name field on mount (coming back from the camera). */
   autoFocus?: boolean
 }
@@ -37,25 +38,29 @@ const matchesFilter = (c: Card, filter: string) =>
         noZeros(c.collector_number.toLowerCase()) === noZeros(t),
     )
 
-export function EditionPicker({ client = scryfall, suggestedPrintId, autoFocus }: Props) {
+export function EditionPicker({ client = scryfall, found, autoFocus }: Props) {
   const [query, setQuery] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [status, setStatus] = useState<Status>('idle')
-  const [card, setCard] = useState<Card | null>(null)
-  const [prints, setPrints] = useState<Card[]>([])
+  const [status, setStatus] = useState<Status>(found ? 'ready' : 'idle')
+  const [card, setCard] = useState<Card | null>(found?.card ?? null)
+  const [prints, setPrints] = useState<Card[]>(found?.prints ?? [])
+  const [suggestedIds, setSuggestedIds] = useState<string[]>(found?.suggestedIds ?? [])
   const [filter, setFilter] = useState('')
-  const [selected, setSelected] = useState<Card | null>(null)
+  const [selected, setSelected] = useState<Card | null>(
+    found?.status === 'matched' ? found.card : null,
+  )
   const [pulled, setPulled] = useState<string | null>(null)
   const [namePt, setNamePt] = useState<string | undefined>()
   const [inView, setInView] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<string[]>([])
-  const [lastPicked, setLastPicked] = useState<string | null>(null)
+  const [lastPicked, setLastPicked] = useState<string | null>(selected?.id ?? null)
   const inputRef = useRef<HTMLInputElement>(null)
   const queryRef = useRef(query)
   useEffect(() => {
     queryRef.current = query
   }, [query])
   const resultTitleRef = useRef<HTMLHeadingElement>(null)
+  const gridTitleRef = useRef<HTMLHeadingElement>(null)
   const binderRef = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
@@ -64,18 +69,18 @@ export function EditionPicker({ client = scryfall, suggestedPrintId, autoFocus }
     let stale = false
     const timer = setTimeout(async () => {
       try {
-        const found = await client.getCardByFuzzyName(name)
+        const hit = await client.getCardByFuzzyName(name)
         if (stale) return
-        if (!found) {
+        if (!hit) {
           const names = await client.suggestNames(name).catch(() => [])
           if (stale) return
           setSuggestions(names)
           setStatus('notfound')
           return
         }
-        const list = await client.listPrints(found.oracle_id)
+        const list = await client.listPrints(hit.oracle_id)
         if (stale) return
-        setCard(found)
+        setCard(hit)
         setPrints(list)
         setStatus('ready')
       } catch {
@@ -90,14 +95,18 @@ export function EditionPicker({ client = scryfall, suggestedPrintId, autoFocus }
 
   const shown = useMemo(() => {
     const match = (c: Card) => matchesFilter(c, filter)
-    const suggested = prints.filter((c) => c.id === suggestedPrintId)
-    return [...suggested, ...prints.filter((c) => c.id !== suggestedPrintId)].filter(match)
-  }, [prints, filter, suggestedPrintId])
+    const isSuggested = (c: Card) => suggestedIds.includes(c.id)
+    return [...prints.filter(isSuggested), ...prints.filter((c) => !isSuggested(c))].filter(match)
+  }, [prints, filter, suggestedIds])
 
-  const yearSpan = (list: Card[]) =>
-    list.length > 0
-      ? [...new Set([year(list[0] as Card), year(list[list.length - 1] as Card)])].join('–')
-      : ''
+  // The scanner may add the footer's card, which has another name: not an edition of this one.
+  const editions = prints.filter((c) => c.name === card?.name).length
+
+  // Not first and last: suggested editions come first, out of year order.
+  const yearSpan = (list: Card[]) => {
+    const years = list.map(year).sort()
+    return [...new Set([years.at(-1), years[0]])].join('–')
+  }
   const span = inView ?? yearSpan(shown)
 
   // Years of the pockets currently on screen, so the guide row follows the scroll.
@@ -131,6 +140,9 @@ export function EditionPicker({ client = scryfall, suggestedPrintId, autoFocus }
     }
   }, [selected, client])
 
+  // Coming from the scanner with editions to pick from: land on the grid, not the search field.
+  useEffect(() => gridTitleRef.current?.focus(), [])
+
   // Keyboard and screen-reader users land on the step they just opened (WCAG 2.4.3).
   useEffect(() => {
     if (selected) {
@@ -161,6 +173,7 @@ export function EditionPicker({ client = scryfall, suggestedPrintId, autoFocus }
     setQuery(text)
     setSelected(null)
     setLastPicked(null)
+    setSuggestedIds([])
     setFilter('')
     setStatus(text.trim().length >= MIN_CHARS ? 'loading' : 'idle')
   }
@@ -242,11 +255,12 @@ export function EditionPicker({ client = scryfall, suggestedPrintId, autoFocus }
           aria-busy={status === 'loading'}
           inert={status === 'loading'}
         >
-          <h2 id="card-title" className="picker-title">
+          <h2 id="card-title" className="picker-title" ref={gridTitleRef} tabIndex={-1}>
             {card.name}
           </h2>
           <p className="picker-sub">
-            {prints.length} {prints.length === 1 ? 'edição' : 'edições'}
+            {editions} {editions === 1 ? 'edição' : 'edições'}
+            {suggestedIds.length > 0 && '. Em destaque, o que o rodapé da foto indica'}
           </p>
           <label htmlFor="edition-filter" className="picker-label">
             Filtrar edições
@@ -279,8 +293,10 @@ export function EditionPicker({ client = scryfall, suggestedPrintId, autoFocus }
                     <button
                       type="button"
                       className="pocket"
-                      aria-label={printLabel(c)}
-                      aria-current={c.id === suggestedPrintId ? 'true' : undefined}
+                      aria-label={
+                        c.name === card.name ? printLabel(c) : `${printLabel(c)}, ${c.name}`
+                      }
+                      aria-current={suggestedIds.includes(c.id) ? 'true' : undefined}
                       data-print={c.id}
                       data-pulled={pulled === c.id || undefined}
                       onClick={() => pick(c)}
@@ -297,6 +313,7 @@ export function EditionPicker({ client = scryfall, suggestedPrintId, autoFocus }
                         <span className="pocket-noart">Sem imagem</span>
                       )}
                       <span className="pocket-meta">
+                        {c.name !== card.name && <span>{c.name}</span>}
                         <b>{c.set.toUpperCase()}</b>
                         <span>
                           {c.collector_number} <span className="pocket-year">· {year(c)}</span>

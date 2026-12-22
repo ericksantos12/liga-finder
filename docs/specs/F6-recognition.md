@@ -1,6 +1,6 @@
 # F6 — Orquestrador de reconhecimento
 
-**Status:** aprovado · a implementar · **Depende de:** F2, F3, F5, F7
+**Status:** implementado (falta medir no celular real) · **Depende de:** F2, F3, F5, F7
 
 ## Objetivo
 Coordenar captura → OCR → identificação → resultado, com fallbacks claros.
@@ -27,13 +27,24 @@ Medido com fotos reais (F5, 2026-12-16):
 ## Modelagem
 Máquina de estados explícita (reducer ou XState-lite): `idle → capturing → recognizing → (matched | choosing | failed)`. Toda lógica pura em `recognize(deps)(input)` com dependências injetadas (OCR, Scryfall) → testável sem browser.
 
+**Como ficou:** `recognize({ client })(textoDoOcr)` em `src/features/recognition/recognize.ts` devolve
+`matched | choosing | failed`. O OCR continua injetado na tela de captura (`CapturePreview`), que mostra o
+que foi lido enquanto a busca corre; sem conexão, "Tentar de novo" repete só a busca. Os estados
+`idle/capturing/recognizing` são as telas do `App`.
+
+- **Rodapé sem nome lido:** só vale como `matched` se foi lido sem correção; senão, `choosing`.
+- **Nome em outro idioma:** se a busca pelo nome chega à mesma carta do rodapé, é `matched`.
+- **Carta antes de 2015:** o número só vale como `matched` se o nome achado parece o nome lido. Carta antiga em
+  português costuma cair em `choosing`, com a edição do número em destaque.
+- **Rodapé de outra carta:** ela entra na grade em destaque, junto das edições do nome lido.
+
 ## Critérios de aceite
-- [ ] Unit com deps fake: rodapé válido + nome consistente → `matched` com a carta certa, **0** chamadas a fuzzy.
-- [ ] Rodapé `null` → fuzzy → `choosing` com prints.
-- [ ] Rodapé aponta carta com nome diferente → `choosing` com a edição do rodapé destacada.
-- [ ] Sigla lida errada ("FON 217" + nome "Dwynen…") → acha FDN 217 pela sigla parecida → `matched`.
-- [ ] Rodapé sem sigla (`{ number: '87' }`) + nome → prints filtrados pelo número → `matched` (uma) ou `choosing` (várias).
-- [ ] Tudo falha → `failed`.
-- [ ] Erro de rede Scryfall → `failed` com mensagem "sem conexão", botão tentar de novo.
-- [ ] E2E (Playwright, câmera fake com y4m de carta conhecida + MSW/rotas mockadas): captura → tela de resultado com edição correta → link aponta para URL esperada de F1.
-- [ ] Tempo total captura→resultado ≤ 5 s no Pixel emulado (medido no e2e, soft assert).
+- [x] Unit com deps fake: rodapé válido + nome consistente → `matched` com a carta certa, **0** chamadas a fuzzy.
+- [x] Rodapé `null` → fuzzy → `choosing` com prints.
+- [x] Rodapé aponta carta com nome diferente → `choosing` com a edição do rodapé destacada.
+- [x] Sigla lida errada ("FON 217" + nome "Dwynen…") → acha FDN 217 pela sigla parecida → `matched`.
+- [x] Rodapé sem sigla (`{ number: '87' }`) + nome → prints filtrados pelo número → `matched` (uma) ou `choosing` (várias).
+- [x] Tudo falha → `failed`.
+- [x] Erro de rede Scryfall → `failed` com mensagem "sem conexão", botão tentar de novo.
+- [x] E2E (Playwright, câmera fake com y4m de carta conhecida + MSW/rotas mockadas): captura → tela de resultado com edição correta → link aponta para URL esperada de F1.
+- [x] Tempo "Ler carta"→resultado ≤ 5 s no Pixel emulado. Medido no desktop (2026-12-21, Scryfall simulado, sem outros testes em paralelo): ~4 s na primeira leitura, que carrega os modelos, e ~1,4 s nas seguintes. O e2e imprime o tempo, mas não falha por ele: com 8 testes em paralelo a primeira leitura chegou a 10 s.

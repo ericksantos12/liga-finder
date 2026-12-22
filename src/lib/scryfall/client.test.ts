@@ -89,6 +89,18 @@ describe('getCardBySetNumber', () => {
     ])
   })
 
+  it('takes the oracle id from the first face of a reversible card', async () => {
+    const { oracle_id, ...rest } = momCard
+    const face = { name: momCard.name, oracle_id }
+    server.use(
+      http.get(`${BASE}/cards/sld/1544`, () =>
+        HttpResponse.json({ ...rest, card_faces: [face, face] }),
+      ),
+    )
+    const card = await makeClient().getCardBySetNumber('sld', '1544')
+    expect(card?.oracle_id).toBe(oracle_id)
+  })
+
   it('returns null on 404', async () => {
     server.use(http.get(`${BASE}/cards/mom/9999`, notFound))
     expect(await makeClient().getCardBySetNumber('mom', '9999')).toBeNull()

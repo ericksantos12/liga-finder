@@ -4,9 +4,10 @@ import { CameraCapture } from './features/camera/CameraCapture'
 import { CapturePreview } from './features/camera/CapturePreview'
 import type { Capture } from './features/camera/capture'
 import { EditionPicker } from './features/edition-picker/EditionPicker'
+import type { Found } from './features/recognition/recognize'
 
 type Screen =
-  | { name: 'search'; focus?: 'name' | 'scan' }
+  | { name: 'search'; focus?: 'name' | 'scan'; found?: Found }
   | { name: 'camera' }
   | { name: 'preview'; capture: Capture }
 
@@ -45,9 +46,10 @@ function App() {
             capture={screen.capture}
             onRetry={() => setScreen({ name: 'camera' })}
             onDone={() => toSearch('name')}
+            onFound={(found) => setScreen({ name: 'search', found })}
           />
         ) : (
-          <EditionPicker autoFocus={screen.focus === 'name'} />
+          <EditionPicker autoFocus={screen.focus === 'name'} found={screen.found} />
         )}
       </main>
       <footer className="app-footer">
